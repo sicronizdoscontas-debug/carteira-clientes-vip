@@ -78,7 +78,7 @@ body.travado main>*:not(#desbloqueio){display:none!important}@media print{form,.
 <button class="azul" id="btnBaixar" type="button">⬇️ Baixar backup JSON</button>
 <label for="arquivo" style="display:inline-block"><span class="pequeno">Importar backup:</span></label>
 <input id="arquivo" type="file" accept="application/json,.json" style="width:auto">
-<button class="cinza" id="btnImprimir" type="button">🖨️ Imprimir</button>
+<label for="colarBackup">Ou cole o texto do backup JSON aqui</label><textarea id="colarBackup" rows="3" placeholder="Cole aqui o conteúdo do arquivo de backup"></textarea><button class="azul" id="btnColar" type="button">📥 Importar backup colado</button><button class="cinza" id="btnImprimir" type="button">🖨️ Imprimir</button>
 <button class="cinza" id="btnExemplo" type="button">Ver exemplo fictício</button>
 <button class="perigo" id="btnApagar" type="button">Apagar tudo</button>
 <p class="pequeno">⚠️ O arquivo de backup JSON vai <strong>sem criptografia</strong>: guarde-o como senha também.</p>
@@ -185,7 +185,7 @@ $('formPin').addEventListener('submit',async e=>{e.preventDefault();const pin=$(
  catch(err){$('msgPin').textContent='❌ PIN incorreto ou link danificado. Tente de novo.';$('pinAbrir').select();}});
 $('btnBaixar').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({v:1,clientes},null,2)],{type:'application/json'}));a.download='carteira-clientes-vip-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);$('msg').textContent='⬇️ Backup baixado (sem criptografia: guarde como senha).';};
 $('arquivo').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);const lista=Array.isArray(d)?d:d.clientes;if(!Array.isArray(lista))throw 0;clientes=lista;persistir('✅ Backup importado: '+clientes.length+' cliente(s). Copie o novo link.');}catch(err){$('msg').textContent='⚠️ Arquivo inválido. Use um backup JSON desta página.';}});});
-$('btnImprimir').onclick=()=>window.print();
+$('btnColar').onclick=()=>{try{const d=JSON.parse($('colarBackup').value);const lista=Array.isArray(d)?d:d.clientes;if(!Array.isArray(lista))throw 0;clientes=lista;$('colarBackup').value='';persistir('✅ Backup importado: '+clientes.length+' cliente(s). Copie o novo link.');}catch(err){$('msg').textContent='⚠️ Texto inválido. Cole o conteúdo completo do backup JSON.';}};$('btnImprimir').onclick=()=>window.print();
 $('btnExemplo').onclick=()=>{const agora=Date.now();clientes.push({id:'exemplo'+agora,nome:'EXEMPLO fictício — Maria',telefone:'(00) 90000-0000',plano:'VIP Mensal',deve:100,pago:40,inicio:new Date(agora).toISOString(),expira:new Date(agora+20*86400000).toISOString(),obs:'Cliente inventado só para testar. Exclua quando quiser.'});persistir('Exemplo fictício adicionado (saldo de R$ 60,00).');};
 $('btnApagar').onclick=e=>{const b=e.currentTarget;if(b.dataset.conf){clientes=[];delete b.dataset.conf;b.textContent='Apagar tudo';persistir('Tudo apagado.');}else{b.dataset.conf='1';b.textContent='⚠️ Toque de novo para apagar TUDO';setTimeout(()=>{delete b.dataset.conf;b.textContent='Apagar tudo';},5000);}};
 (function iniciar(){padraoDatas();
