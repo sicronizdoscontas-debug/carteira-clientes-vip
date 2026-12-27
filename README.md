@@ -1,4 +1,4 @@
-# 💳 Carteira de Clientes VIP
+# 💳 Carteira de Cadastro
 
 **Site:** https://sicronizdoscontas-debug.github.io/carteira-clientes-vip/
 
