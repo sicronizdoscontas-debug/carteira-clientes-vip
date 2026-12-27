@@ -1,57 +1,33 @@
 <!doctype html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
+<html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Vira Link — transformar tudo em link</title>
-<style>
-body{font-family:system-ui,Arial,sans-serif;margin:0;background:#0f172a;color:#e2e8f0}
-main{max-width:900px;margin:auto;padding:24px}
-h1{font-size:42px;margin:8px 0}.card{background:#1e293b;border:1px solid #334155;border-radius:16px;padding:18px;margin:16px 0}
-button,label.btn{display:inline-block;background:#2563eb;color:#fff;border:0;border-radius:10px;padding:12px 16px;margin:6px;cursor:pointer;font-weight:700}
-button:disabled{background:#475569;cursor:not-allowed}input[type=file]{display:none}
-.warn{color:#fbbf24}.ok{color:#4ade80}.muted{color:#94a3b8}li{margin:8px 0;word-break:break-word}
-a{color:#93c5fd}
-</style>
-</head>
-<body><main>
-<p class="muted">Sem login para enviar ou baixar</p>
+<title>Vira Link</title><style>
+body{font-family:system-ui,Arial,sans-serif;font-size:26px;line-height:1.45;margin:0;background:#0f172a;color:#fff}
+main{max-width:820px;margin:auto;padding:24px}h1{font-size:56px;margin:10px 0}h2{font-size:36px}
+.card{background:#1e293b;border-radius:20px;padding:22px;margin:20px 0}
+button,label.btn{display:block;text-align:center;background:#2563eb;color:#fff;border:0;border-radius:14px;padding:20px;margin:14px 0;font-size:28px;font-weight:800;cursor:pointer}
+button{width:100%}button:disabled{background:#475569}input[type=file]{display:none}.warn{color:#fbbf24}.muted{color:#cbd5e1}li{margin:12px 0;word-break:break-word}input[type=checkbox]{width:30px;height:30px;vertical-align:middle}
+</style></head><body><main>
 <h1>🔗 Vira Link</h1>
-<p><strong>Transformar tudo em link:</strong> vídeo, PDF, MP3, programa, arquivos e pastas — várias coisas, um link só.</p>
-<div class="card">
-<h2>1. Escolha os arquivos</h2>
-<label class="btn">Escolher arquivos<input id="files" type="file" multiple></label>
-<label class="btn">Escolher pasta<input id="folder" type="file" webkitdirectory multiple></label>
-<p class="muted">Protótipo local: nesta etapa nada sai do seu computador. O envio para a hospedagem ainda não está ligado, por isso nenhum link falso é gerado.</p>
+<p><strong>Qualquer arquivo vira link.</strong><br>Vídeo, PDF, MP3, programa e pastas.<br>Sem login.</p>
+<div class="card"><h2>💻 No computador</h2><p>1. Toque em <b>Escolher arquivos</b> ou <b>Escolher pasta</b>.<br>2. Confira a lista.<br>3. Toque em <b>Gerar link</b> e compartilhe.</p></div>
+<div class="card"><h2>📱 No celular</h2><p>1. Toque em <b>Escolher arquivos</b>.<br>2. Pegue da galeria ou dos arquivos.<br>3. Toque em <b>Gerar link</b> e compartilhe.</p></div>
+<div class="card"><h2>Enviar agora</h2>
+<label class="btn">📁 Escolher arquivos<input id="files" type="file" multiple></label>
+<label class="btn">🗂️ Escolher pasta<input id="folder" type="file" webkitdirectory multiple></label>
 <p id="total">Nenhum arquivo escolhido.</p><ul id="list"></ul>
-</div>
-<div class="card">
-<h2>2. Privacidade e metadados</h2>
-<p>Sem cadastro e sem mostrar quem enviou. Anônimo total não existe: a hospedagem futura enxergará IP e registros técnicos. Quem tiver o link baixará tudo da coleção.</p>
-<p>Imagens escolhidas podem ser <strong>limpas aqui no navegador</strong> (nova cópia sem EXIF/GPS) e baixadas para conferência. PDF, vídeo, MP3, programa e ZIP ainda não são limpos nesta página — limpeza é tentativa, nunca garantia.</p>
-</div>
-<div class="card">
-<h2>3. Regras</h2>
-<label><input id="terms" type="checkbox"> Confirmo que os arquivos são meus ou tenho permissão. Nada de pirataria ou conteúdo ilegal.</label>
-<p class="warn">Programa só para baixar, nunca executar no site. Executável pode ter vírus. Limite inicial planejado: 25 MB por arquivo, expiração em 7 dias, 10 GB grátis no total da hospedagem.</p>
-<button id="make" disabled>Gerar link (aguardando hospedagem)</button>
-<p id="msg" class="muted"></p>
-</div>
-<p class="muted">Plano completo e limites honestos no README do repositório.</p>
-</main>
-<script>
-'use strict';
-const chosen=[];const list=document.getElementById('list');const total=document.getElementById('total');const terms=document.getElementById('terms');const make=document.getElementById('make');const msg=document.getElementById('msg');
-const cats={mp3:'Músicas',wav:'Músicas',ogg:'Músicas',mp4:'Vídeos/Filmes',mkv:'Vídeos/Filmes',webm:'Vídeos/Filmes',pdf:'Documentos',doc:'Documentos',docx:'Documentos',txt:'Documentos',exe:'Programas',msi:'Programas',apk:'Programas',zip:'Pastas/Compactados',rar:'Pastas/Compactados',jpg:'Imagens',jpeg:'Imagens',png:'Imagens',webp:'Imagens'};
-const fmt=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(1)+' MB';
-function ext(name){const p=name.toLowerCase().split('.');return p.length>1?p.pop():''}
-function refresh(){list.textContent='';let sum=0;for(const f of chosen){sum+=f.size;const li=document.createElement('li');const e=ext(f.name);let note='';if(f.size>25*1048576)note=' ⚠ acima de 25 MB';if(['exe','msi','apk','bat','sh'].includes(e))note+=' ⚠ executável: só baixar, não executar';li.textContent=(f.webkitRelativePath||f.name)+' — '+(cats[e]||'Outros')+' — '+fmt(f.size)+note;if(f.type.startsWith('image/')){const b=document.createElement('button');b.textContent='Baixar imagem limpa';b.onclick=()=>cleanImage(f);li.append(' ',b)}list.append(li)}total.textContent=chosen.length?chosen.length+' arquivo(s), total '+fmt(sum):'Nenhum arquivo escolhido.';make.disabled=!(chosen.length&&terms.checked)}
-async function cleanImage(file){try{const bmp=await createImageBitmap(file);const c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;c.getContext('2d').drawImage(bmp,0,0);const blob=await new Promise(r=>c.toBlob(r,'image/png'));if(!blob)throw new Error('falha');const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='imagem-limpa.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);msg.textContent='Cópia limpa criada no seu computador (sem EXIF/GPS da imagem original).'}catch(e){msg.textContent='Não consegui limpar esta imagem aqui. Nada foi enviado.'}}
-function add(files){for(const f of files)chosen.push(f);refresh()}
-document.getElementById('files').addEventListener('change',e=>add(e.target.files));
-document.getElementById('folder').addEventListener('change',e=>add(e.target.files));
-terms.addEventListener('change',refresh);
-make.addEventListener('click',()=>{msg.textContent='Ainda não gera link: falta ligar a hospedagem (Cloudflare R2 + Worker). Nada foi enviado.'});
-refresh();
+<label><input id="terms" type="checkbox"> O arquivo é meu ou tenho permissão. Sem pirataria.</label>
+<button id="make" disabled>🔗 Gerar link</button><p id="msg" class="warn"></p></div>
+<p class="muted">Quem tem o link baixa tudo. Apaga em 7 dias. Foto pode baixar limpa, sem localização.</p>
+<p class="warn">Atenção: o envio ainda não está ligado à hospedagem. Nesta etapa, nada sai do seu aparelho e nenhum link falso é criado.</p>
+</main><script>
+'use strict';const chosen=[],list=document.getElementById('list'),total=document.getElementById('total'),terms=document.getElementById('terms'),make=document.getElementById('make'),msg=document.getElementById('msg');
+const cats={mp3:'🎵 Música',wav:'🎵 Música',mp4:'🎬 Vídeo',mkv:'🎬 Vídeo',webm:'🎬 Vídeo',pdf:'📄 PDF',doc:'📄 Documento',docx:'📄 Documento',exe:'💿 Programa',msi:'💿 Programa',apk:'💿 Programa',zip:'🗂️ Pasta',jpg:'🖼️ Foto',jpeg:'🖼️ Foto',png:'🖼️ Foto',webp:'🖼️ Foto'};
+const fmt=n=>n<1048576?(n/1024).toFixed(0)+' KB':(n/1048576).toFixed(1)+' MB';const ext=n=>n.toLowerCase().split('.').pop();
+function refresh(){list.textContent='';let sum=0;for(const f of chosen){sum+=f.size;const li=document.createElement('li');let note=f.size>25*1048576?' ⚠ maior que 25 MB':'';if(['exe','msi','apk','bat','sh'].includes(ext(f.name)))note+=' ⚠ programa: só baixar';li.textContent=(cats[ext(f.name)]||'📦 Arquivo')+' '+(f.webkitRelativePath||f.name)+' — '+fmt(f.size)+note;if(f.type.startsWith('image/')){const b=document.createElement('button');b.textContent='Baixar foto limpa';b.onclick=()=>clean(f);li.append(b)}list.append(li)}total.textContent=chosen.length?chosen.length+' arquivo(s) — '+fmt(sum):'Nenhum arquivo escolhido.';make.disabled=!(chosen.length&&terms.checked)}
+async function clean(file){try{const bmp=await createImageBitmap(file),c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;c.getContext('2d').drawImage(bmp,0,0);const blob=await new Promise(r=>c.toBlob(r,'image/png'));const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='foto-limpa.png';a.click();msg.textContent='Foto limpa baixada, sem localização.'}catch(e){msg.textContent='Não consegui limpar esta foto.'}}
+const add=fs=>{for(const f of fs)chosen.push(f);refresh()};
+document.getElementById('files').onchange=e=>add(e.target.files);document.getElementById('folder').onchange=e=>add(e.target.files);terms.onchange=refresh;
+make.onclick=()=>msg.textContent='Falta ligar a hospedagem. Nada foi enviado ainda.';refresh();
 </script></body></html>
