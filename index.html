@@ -19,8 +19,8 @@ button{font-size:1.05rem;font-weight:800;border:0;border-radius:14px;padding:14p
 .cliente{border-left:10px solid var(--verde2)}.cliente.vencido{border-left-color:var(--vermelho)}.cliente.vencendo{border-left-color:var(--amarelo)}
 .selo{display:inline-block;padding:3px 12px;border-radius:999px;font-weight:800;background:#d3f8df}.vencido .selo{background:#fee4e2}.vencendo .selo{background:#fff0b3}
 .saldo{font-size:1.5rem;font-weight:900}.msg{font-weight:800;min-height:1.5em}.pequeno{font-size:.95rem;color:#344054}
-body.travado main>*:not(#desbloqueio){display:none!important}
-@media print{form,.acoes,.busca,header .sub,#desbloqueio{display:none!important}body{background:#fff}.card{box-shadow:none;break-inside:avoid}}
+.entrada{background:linear-gradient(135deg,#073b8f,#087f3f);color:#fff;border:0}.entrada .pequeno{color:#e0ebff}.google{background:#fff;color:#444;border:2px solid #dadce0;width:100%;opacity:.75;cursor:not-allowed}.barra{height:26px;background:#fee4e2;border-radius:999px;overflow:hidden;border:2px solid var(--borda)}#barraPago{height:100%;width:0;background:linear-gradient(90deg,var(--verde2),var(--amarelo));transition:width .6s ease}.num{background-image:linear-gradient(135deg,#ffffff33,transparent)}button{transition:transform .15s ease,filter .15s ease}button:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}} body.travado main>*:not(#desbloqueio){display:none!important}
+body.travado main>*:not(#desbloqueio){display:none!important}@media print{form,.acoes,.busca,header .sub,#desbloqueio{display:none!important}body{background:#fff}.card{box-shadow:none;break-inside:avoid}}
 </style>
 </head>
 <body>
@@ -33,16 +33,16 @@ body.travado main>*:not(#desbloqueio){display:none!important}
 <button class="primario" type="submit">🔓 Abrir carteira</button></form>
 <p class="msg" id="msgPin" aria-live="polite"></p>
 </section>
-<p class="aviso">🔑 <strong>O link é a sua chave/carteira.</strong> Ao salvar, os dados ficam guardados dentro do próprio link (depois do #). Ele não expira enquanto esta página existir — mas <strong>quem tiver o link vê tudo</strong> (sem PIN). Guarde como senha: não compartilhe, não poste, cuidado com print da barra de endereço e com o histórico. Para mais proteção, use o <strong>PIN opcional</strong> abaixo.</p>
-<section class="resumo" aria-label="Resumo">
-<div class="num n1">Total a receber<b id="rTotal">R$ 0,00</b></div>
+<section class="card entrada"><h2>👋 Entrar na sua carteira</h2><p>Sua entrada real e segura hoje é o <strong>link-chave</strong> — e, se quiser, o <strong>PIN</strong> que criptografa os dados (logo abaixo, em “Meu link-chave”).</p><button class="google" type="button" disabled aria-describedby="googleNota">G&nbsp; Entrar com Google</button><p class="pequeno" id="googleNota">⏳ Login com Google: <strong>configuração pendente do dono</strong>. Esta página é estática (sem servidor); para o Google funcionar de verdade, o dono precisa criar um OAuth Client ID no Google Cloud e autorizar este domínio. Não fingimos login: nenhum dado é enviado ao Google agora.</p></section> <p class="aviso">🔑 <strong>O link é a sua chave/carteira.</strong> Ao salvar, os dados ficam guardados dentro do próprio link (depois do #). Ele não expira enquanto esta página existir — mas <strong>quem tiver o link vê tudo</strong> (sem PIN). Guarde como senha: não compartilhe, não poste, cuidado com print da barra de endereço e com o histórico. Para mais proteção, use o <strong>PIN opcional</strong> abaixo.</p>
+<p class="aviso">🔑 <strong>O link é a sua chave/carteira.</strong> Os dados ficam dentro do próprio link (depois do #), sem expiração enquanto a página existir — mas <strong>quem tiver o link sem PIN vê tudo</strong>. Guarde como senha, não compartilhe, cuidado com print e histórico. Use o PIN opcional para criptografar.</p> <section class="resumo" aria-label="Resumo">
+<section class="resumo" aria-label="Resumo"><div class="num n1">Total a receber<b id="rTotal">R$ 0,00</b></div>
 <div class="num n2">Clientes ativos<b id="rAtivos">0</b></div>
 <div class="num n3">Vencendo em 7 dias<b id="rVencendo">0</b></div>
 <div class="num n4">Vencidos<b id="rVencidos">0</b></div>
 </section>
 <section class="card">
-<h2 id="tituloForm">➕ Cadastrar cliente</h2>
-<form id="form">
+<h2>📊 Recebido × a receber</h2><div class="barra" role="img" aria-label="Barra do quanto já foi recebido"><div id="barraPago"></div></div><p id="barraTexto">Nenhum valor lançado ainda.</p></section><section class="card"><h2 id="tituloForm">➕ Cadastrar cliente</h2>
+<h2 id="tituloForm">➕ Cadastrar cliente</h2><form id="form">
 <label for="nome">Nome do cliente *</label><input id="nome" required autocomplete="off" placeholder="Ex.: Maria (exemplo)">
 <div class="grid">
 <div><label for="telefone">Telefone (opcional)</label><input id="telefone" type="tel" autocomplete="off"></div>
@@ -104,7 +104,7 @@ function bytesB64(bytes){let bin='';bytes.forEach(b=>bin+=String.fromCharCode(b)
 function b64Bytes(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0));}
 function codificar(obj){return bytesB64(new TextEncoder().encode(JSON.stringify(obj)));}
 function decodificar(s){return JSON.parse(new TextDecoder().decode(b64Bytes(s)));}
-async function chaveDoPin(pin,salt){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
+async function chaveDoPin(pin,salt){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
 async function fragmentoProtegido(){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
  const chave=await chaveDoPin(pinAtivo,salt);
  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},chave,new TextEncoder().encode(JSON.stringify({v:2,clientes}))));
@@ -131,7 +131,7 @@ function render(){
  const termo=$('busca').value.trim().toLowerCase(),f=$('filtro').value;
  let total=0,ativos=0,vencendo=0,vencidos=0;
  clientes.forEach(c=>{total+=Math.max(0,cent((+c.deve||0)-(+c.pago||0)));const s=status(c).tipo;if(s==='ativo')ativos++;if(s==='vencendo'){vencendo++;ativos++;}if(s==='vencido')vencidos++;});
- $('rTotal').textContent=fmt(cent(total));$('rAtivos').textContent=ativos;$('rVencendo').textContent=vencendo;$('rVencidos').textContent=vencidos;
+ $('rTotal').textContent=fmt(cent(total));$('rAtivos').textContent=ativos;$('rVencendo').textContent=vencendo;$('rVencidos').textContent=vencidos;const recebido=cent(clientes.reduce((s,c)=>s+(+c.pago||0),0)),devido=cent(clientes.reduce((s,c)=>s+(+c.deve||0),0)),pct=devido>0?Math.min(100,Math.round(recebido/devido*100)):0;$('barraPago').style.width=pct+'%';$('barraTexto').textContent=devido>0?'Recebido '+fmt(recebido)+' de '+fmt(devido)+' ('+pct+'%) • Falta '+fmt(cent(total)):'Nenhum valor lançado ainda.';  const recebido=cent(clientes.reduce((s,c)=>s+(+c.pago||0),0)),devido=cent(clientes.reduce((s,c)=>s+(+c.deve||0),0)),pct=devido>0?Math.min(100,Math.round(recebido/devido*100)):0;  $('barraPago').style.width=pct+'%';$('barraTexto').textContent=devido>0?'Recebido '+fmt(recebido)+' de '+fmt(devido)+' ('+pct+'%) • Falta '+fmt(cent(total)):'Nenhum valor lançado ainda.';
  const lista=$('lista');lista.textContent='';
  const visiveis=clientes.filter(c=>{const s=status(c).tipo;const saldo=cent((+c.deve||0)-(+c.pago||0));
   const okF=f==='todos'||(f==='saldo'?saldo>0:s===f);
@@ -171,7 +171,7 @@ document.querySelectorAll('[data-dias]').forEach(b=>b.onclick=()=>{const base=$(
 $('busca').addEventListener('input',render);$('filtro').addEventListener('change',render);
 $('btnCopiar').onclick=async()=>{await persistir();try{await navigator.clipboard.writeText($('link').value);$('msg').textContent='📋 Link copiado! Ele contém seus dados: guarde como chave, não compartilhe.';}catch(e){$('link').select();document.execCommand('copy');$('msg').textContent='📋 Link selecionado/copiado. Guarde como chave.';}};
 $('btnProteger').onclick=async()=>{const pin=$('pinNovo').value;
- if(pin.length<6){$('msg').textContent='⚠️ PIN precisa de 6 ou mais caracteres.';$('pinNovo').focus();return;}
+ if(pin.length<6||(!(/[A-Za-z]/.test(pin)&&/[0-9]/.test(pin))&&pin.length<10)){$('msg').textContent='⚠️ PIN fraco: use 6+ caracteres misturando letras e números, ou frase longa (10+). PIN só de números é fácil de adivinhar.';$('pinNovo').focus();return;}
  if(!confirm('Proteger com PIN? Se esquecer o PIN, perde o cadastro para sempre. Anote o PIN num lugar seguro.'))return;
  pinAtivo=pin;$('pinNovo').value='';await persistir('🔒 Link protegido com PIN! Copie o novo link e guarde o PIN separado dele.');};
 $('btnSemPin').onclick=async()=>{if(!pinAtivo){$('msg').textContent='Esta carteira já está sem PIN.';return;}
