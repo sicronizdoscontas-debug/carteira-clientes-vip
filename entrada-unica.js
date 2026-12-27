@@ -73,3 +73,8 @@ function tick(){var perto=[];
   notificar('Carteira VIP — vencimento próximo',perto.join(', '),'aviso2d-admin');}}
 tick();setInterval(tick,1000);
 })();
+
+// Ajuste seguro (critica Gemini/DeepSeek 27/12/2026): nao vazar URL por referrer em links externos.
+(function(){'use strict';try{var m=document.createElement('meta');m.name='referrer';m.content='no-referrer';document.head.appendChild(m);document.querySelectorAll('a[target="_blank"]').forEach(function(a){a.rel='noopener noreferrer';});}catch(e){}})();
+
+
