@@ -34,3 +34,11 @@ Em **Meu link-chave**, crie um PIN (6+ caracteres misturando letras e números, 
 
 ## Entrar com Google — pendência honesta
 O botão aparece desativado na página: esta é uma página estática, sem servidor. Login Google real exige que o dono crie um **OAuth Client ID no Google Cloud** e autorize o domínio `sicronizdoscontas-debug.github.io`. Até lá, a entrada real é o link-chave + PIN. Não há login falso.
+
+## Links
+- Público/cliente: https://sicronizdoscontas-debug.github.io/carteira-clientes-vip/
+- Admin: https://sicronizdoscontas-debug.github.io/carteira-clientes-vip/#admin (use junto do seu link-chave/PIN; confira cadastros/pagamentos, ligue/desligue, renove e configure a chave Pix)
+- Link individual do cliente: botão **Link do cliente** no cartão (contagem regressiva, saldo e renovação, sem telefone/observações)
+
+## Recursos novos
+Calculadora sem eval, troco BRL, relógio, instalável/offline só arquivos estáticos, ajuda, validação, duplicado, desfazer exclusão, relatório, cobrança educada, CSV, histórico de pagamentos, tema escuro, sou-cliente/comprovante por mensagem e login local salvo neste aparelho. Contas reais/comprovante automático: Firebase (ver FIREBASE-GUIA.md), conta criada pelo aluno.
