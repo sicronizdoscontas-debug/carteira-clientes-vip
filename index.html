@@ -33,15 +33,15 @@ body.travado main>*:not(#desbloqueio){display:none!important}@media print{form,.
 <button class="primario" type="submit">🔓 Abrir carteira</button></form>
 <p class="msg" id="msgPin" aria-live="polite"></p>
 </section>
-<section class="card entrada"><h2>👋 Entrar na sua carteira</h2><p>Sua entrada real e segura hoje é o <strong>link-chave</strong> — e, se quiser, o <strong>PIN</strong> que criptografa os dados (logo abaixo, em “Meu link-chave”).</p><button class="google" type="button" disabled aria-describedby="googleNota">G&nbsp; Entrar com Google</button><p class="pequeno" id="googleNota">⏳ Login com Google: <strong>configuração pendente do dono</strong>. Esta página é estática (sem servidor); para o Google funcionar de verdade, o dono precisa criar um OAuth Client ID no Google Cloud e autorizar este domínio. Não fingimos login: nenhum dado é enviado ao Google agora.</p></section> <p class="aviso">🔑 <strong>O link é a sua chave/carteira.</strong> Ao salvar, os dados ficam guardados dentro do próprio link (depois do #). Ele não expira enquanto esta página existir — mas <strong>quem tiver o link vê tudo</strong> (sem PIN). Guarde como senha: não compartilhe, não poste, cuidado com print da barra de endereço e com o histórico. Para mais proteção, use o <strong>PIN opcional</strong> abaixo.</p>
-<p class="aviso">🔑 <strong>O link é a sua chave/carteira.</strong> Os dados ficam dentro do próprio link (depois do #), sem expiração enquanto a página existir — mas <strong>quem tiver o link sem PIN vê tudo</strong>. Guarde como senha, não compartilhe, cuidado com print e histórico. Use o PIN opcional para criptografar.</p> <section class="resumo" aria-label="Resumo">
+<section class="card entrada"><h2>👋 Entrar na sua carteira</h2><p>Sua entrada real e segura hoje é o <strong>link-chave</strong> — e, se quiser, o <strong>PIN</strong> que criptografa os dados (logo abaixo, em “Meu link-chave”).</p><button class="google" type="button" disabled aria-describedby="googleNota">G&nbsp; Entrar com Google</button><p class="pequeno" id="googleNota">⏳ Login com Google: <strong>configuração pendente do dono</strong>. Esta página é estática (sem servidor); para o Google funcionar de verdade, o dono precisa criar um OAuth Client ID no Google Cloud e autorizar este domínio. Não fingimos login: nenhum dado é enviado ao Google agora.</p></section> <!-- aviso unico abaixo -->
+<p class="aviso">🔑 <strong>O link é a sua chave/carteira.</strong> Os dados ficam dentro do próprio link (depois do #), sem expiração enquanto a página existir — mas <strong>quem tiver o link sem PIN vê tudo</strong>. Guarde como senha, não compartilhe, cuidado com print e histórico. Use o PIN opcional para criptografar.</p>
 <section class="resumo" aria-label="Resumo"><div class="num n1">Total a receber<b id="rTotal">R$ 0,00</b></div>
 <div class="num n2">Clientes ativos<b id="rAtivos">0</b></div>
 <div class="num n3">Vencendo em 7 dias<b id="rVencendo">0</b></div>
 <div class="num n4">Vencidos<b id="rVencidos">0</b></div>
 </section>
 <section class="card">
-<h2>📊 Recebido × a receber</h2><div class="barra" role="img" aria-label="Barra do quanto já foi recebido"><div id="barraPago"></div></div><p id="barraTexto">Nenhum valor lançado ainda.</p></section><section class="card"><h2 id="tituloForm">➕ Cadastrar cliente</h2>
+<h2>📊 Recebido × a receber</h2><div class="barra" role="img" aria-label="Barra do quanto já foi recebido"><div id="barraPago"></div></div><p id="barraTexto">Nenhum valor lançado ainda.</p></section><section class="card">
 <h2 id="tituloForm">➕ Cadastrar cliente</h2><form id="form">
 <label for="nome">Nome do cliente *</label><input id="nome" required autocomplete="off" placeholder="Ex.: Maria (exemplo)">
 <div class="grid">
