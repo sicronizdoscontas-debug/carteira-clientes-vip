@@ -1,4 +1,0 @@
-# Nunca versionar dados de clientes nem backups
-*.json
-backup*
-.DS_Store
