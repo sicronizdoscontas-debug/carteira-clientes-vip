@@ -104,15 +104,15 @@ $('make').onclick = async () => {
       const file = await clean(original);
       const form = new FormData();
       form.set('file', file);
-      form.set('folder', $('folder').value.trim().toLowerCase() || 'geral');
+      form.set('slug', $('folder').value.trim().toLowerCase() || 'geral');
       form.set('category', $('category').value === 'geral' ? (cats[ext(file.name)] || 'geral') : $('category').value);
       form.set('title', $('title').value); form.set('description', $('description').value);
       form.set('turnstileToken', turnstileToken);
       if (code) form.set('collectionCode', code);
       const headers = admin ? {'X-Admin-Token': admin} : {};
-      const res = await fetch(WORKER_URL + '/api/upload', {method: 'POST', body: form, headers});
+      const res = await fetch(WORKER_URL + '/upload', {method: 'POST', body: form, headers: { ...headers, 'Idempotency-Key': crypto.randomUUID() }});
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) throw new Error(data.message || ('Erro ' + res.status));
+      if (!res.ok || !data.ok) throw new Error(data.error || ('Erro ' + res.status));
       code = data.collectionCode; if (data.adminToken) admin = data.adminToken;
       lines.push(file.name + ' — apagar este arquivo: ' + data.deleteToken);
       turnstileToken = ''; if (window.turnstile) window.turnstile.reset();
@@ -134,18 +134,18 @@ $('make').onclick = async () => {
 async function listRemote(code) {
   $('remote').textContent = '';
   if (!configured()) { $('msg').textContent = 'Hospedagem ainda não ligada: não há coleção para listar.'; return; }
-  const res = await fetch(WORKER_URL + '/api/collections/' + encodeURIComponent(code) + '/files');
+  const res = await fetch(WORKER_URL + '/c/' + encodeURIComponent(code));
   const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data.ok) { $('msg').textContent = data.message || 'Coleção não encontrada ou expirada.'; return; }
-  for (const item of data.items) {
+  if (!res.ok || !data.ok) { $('msg').textContent = data.error || 'Coleção não encontrada ou expirada.'; return; }
+  for (const item of data.files) {
     const li = document.createElement('li');
     const a = document.createElement('a');
-    a.href = WORKER_URL + '/api/collections/' + code + '/files/' + item.id;
+    a.href = WORKER_URL + item.downloadPath;
     a.textContent = '⬇️ ' + item.name;
-    li.append(a, document.createTextNode(' — ' + item.folder + ' / ' + item.category + ' — ' + fmt(item.size) + (item.title ? ' — ' + item.title : '') + (item.description ? ' — ' + item.description : '') + ' — expira ' + new Date(item.expiresAt).toLocaleString('pt-BR')));
+    li.append(a, document.createTextNode(' — ' + data.slug + ' / ' + 'arquivo' + ' — ' + fmt(item.size) + (item.title ? ' — ' + item.title : '') + (item.description ? ' — ' + item.description : '') + ' — expira ' + new Date(item.expiresAt).toLocaleString('pt-BR')));
     $('remote').append(li);
   }
-  if (!data.items.length) $('remote').textContent = 'Coleção vazia ou expirada.';
+  if (!data.files.length) $('remote').textContent = 'Coleção vazia ou expirada.';
 }
 $('open').onclick = () => listRemote($('code').value.trim().toLowerCase());
 const fromLink = new URLSearchParams(location.search).get('c');

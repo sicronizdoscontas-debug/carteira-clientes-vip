@@ -1,262 +1,281 @@
-// Vira Link — Cloudflare Worker + Workers KV (caminho GRÁTIS, sem cartão).
-// R2 exigiu cartão para ativar; o dono escolheu não cadastrar pagamento.
-// KV grátis (docs oficiais 27/12/2026): 1 GB, valor até 25 MiB,
-// 100 mil leituras/dia e 1.000 escritas/dia. Cada chave expira em 7 dias
-// (expirationTtl), então a limpeza é automática. KV é eventualmente
-// consistente: um arquivo recém-enviado pode levar até ~60s para aparecer
-// em outra região. Sem login; segurança por capacidade:
-// - collectionCode (256 bits): quem tem o link lista/baixa só aquela coleção.
-// - adminToken/deleteToken: mostrados UMA vez; guardado só o hash SHA-256.
-// - Upload FECHADO por padrão: sem TURNSTILE_SECRET_KEY (secret) => 503.
-// - Qualquer arquivo só como anexo: octet-stream + attachment + nosniff +
-//   CSP sandbox. Nunca executa nem pré-visualiza no domínio.
-// Isto NÃO é antivírus nem moderação: não divulgar sem varredura/denúncia.
-
+// Vira Link — Worker + KV. Upload FECHADO sem TURNSTILE_SECRET_KEY (503).
+// Fundamentos 2026-12-27: manifest é fonte de verdade de validade;
+// tombstone no delete; idempotência sequencial; corpo com teto em stream;
+// nunca confiar no cliente. KV é eventually consistent (sem CAS): race
+// concorrente residual só fecha com Durable Object — ver docs/relatorio-*.
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
+const MAX_BODY_BYTES = MAX_FILE_BYTES + 1024 * 1024;
 const TTL_MS = 7 * 24 * 60 * 60 * 1000;
-const TTL_SECONDS = 7 * 24 * 60 * 60;
 const SLUG_RE = /^[a-z0-9_-]{1,32}$/;
 const CODE_RE = /^[a-f0-9]{64}$/;
 const ID_RE = /^[a-f0-9]{32}$/;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const uploadsByIp = new Map();
 
-// Adaptador KV com a mesma cara de um bucket privado (put/get/list/delete).
+function ttlSeconds(expiresAt) {
+  return Math.max(60, Math.ceil((expiresAt - Date.now()) / 1000));
+}
 function kvStore(kv) {
   return {
-    async put(key, value) {
+    async put(key, value, expiresAt) {
       const data = typeof value === "string" ? value : await new Response(value).arrayBuffer();
-      await kv.put(key, data, { expirationTtl: TTL_SECONDS });
+      await kv.put(key, data, { expirationTtl: ttlSeconds(expiresAt) });
     },
     async get(key) {
       const buf = await kv.get(key, "arrayBuffer");
       if (!buf) return null;
       return { body: buf, json: async () => JSON.parse(new TextDecoder().decode(buf)) };
     },
-    async list({ prefix, limit, cursor }) {
-      const r = await kv.list({ prefix, limit, cursor });
-      return { objects: r.keys.map((k) => ({ key: k.name })), truncated: !r.list_complete, cursor: r.cursor };
+    async listAll(prefix, cap = 500) {
+      const keys = []; let cursor;
+      do {
+        const r = await kv.list({ prefix, limit: 100, cursor });
+        for (const k of r.keys) { keys.push(k.name); if (keys.length >= cap) return keys; }
+        cursor = r.list_complete ? undefined : r.cursor;
+      } while (cursor);
+      return keys;
     },
-    async delete(keys) {
-      for (const k of Array.isArray(keys) ? keys : [keys]) await kv.delete(k);
-    },
+    async delete(key) { await kv.delete(key); },
   };
 }
-function store(env) {
-  if (!env._store) env._store = env.KV ? kvStore(env.KV) : env.BUCKET;
-  return env._store;
+function json(body, status = 200, extra = {}) {
+  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", ...extra } });
 }
+function err(code, status) { return json({ ok: false, error: code }, status); }
 function hex(bytes) { return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join(""); }
-function randomHex(n) { const a = new Uint8Array(n); crypto.getRandomValues(a); return hex(a); }
-async function sha256(text) {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return hex(new Uint8Array(buf));
+function randomHex(n) { const b = new Uint8Array(n); crypto.getRandomValues(b); return hex(b); }
+async function sha256Hex(text) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return hex(new Uint8Array(d));
 }
-function sameHash(a, b) {
+function timingSafeEqual(a, b) {
   if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 }
-function cleanText(value, max) {
-  return String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
+async function tokenMatches(token, hash) {
+  if (!token || !hash) return false;
+  return timingSafeEqual(await sha256Hex(token), hash);
+}
+function slug(v) {
+  const s = String(v || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32);
+  return SLUG_RE.test(s) ? s : "arquivos";
 }
 function safeName(name) {
-  const base = String(name ?? "arquivo").split(/[\\/]/).pop() || "arquivo";
-  const clean = base.replace(/[\u0000-\u001f\u007f"<>]/g, "_").trim().slice(0, 120);
-  return clean && clean !== "." && clean !== ".." ? clean : "arquivo";
+  const base = String(name || "arquivo").split(/[\\/]/).pop().replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 180);
+  return base || "arquivo";
 }
-function slug(value, fallback) {
-  const s = cleanText(value, 32).toLowerCase();
-  return SLUG_RE.test(s) ? s : fallback;
+function encodeFilename(name) {
+  return encodeURIComponent(name).replace(/['()*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());
 }
-function baseHeaders(env, request) {
-  const h = new Headers({
-    "X-Content-Type-Options": "nosniff",
-    "Content-Security-Policy": "default-src 'none'; sandbox",
-    "Cache-Control": "no-store",
-    "Referrer-Policy": "no-referrer",
-  });
-  const origin = request.headers.get("Origin");
-  if (origin && env.ALLOWED_ORIGIN && origin === env.ALLOWED_ORIGIN) {
-    h.set("Access-Control-Allow-Origin", origin);
-    h.set("Vary", "Origin");
-    h.set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
-    h.set("Access-Control-Allow-Headers", "Content-Type, X-Admin-Token, X-Delete-Token");
-    h.set("Access-Control-Max-Age", "600");
+const ALLOWED_EXT = new Set(["pdf","png","jpg","jpeg","gif","webp","txt","md","csv","json","zip","mp3","mp4","wav","ogg","doc","docx","xls","xlsx","ppt","pptx","odt","ods","odp"]);
+function extOf(name) { const p = name.toLowerCase().split("."); return p.length > 1 ? p.pop() : ""; }
+function rateLimited(ip) {
+  const now = Date.now();
+  if (uploadsByIp.size > 1000) for (const [k, v] of uploadsByIp) if (now - v.start > 3600000) uploadsByIp.delete(k);
+  const cur = uploadsByIp.get(ip);
+  if (!cur || now - cur.start > 3600000) { uploadsByIp.set(ip, { start: now, count: 1 }); return false; }
+  cur.count += 1;
+  return cur.count > 20;
+}
+async function verifyTurnstile(env, token, ip) {
+  if (!env.TURNSTILE_SECRET_KEY) return "closed";
+  if (!token) return false;
+  const body = new URLSearchParams({ secret: env.TURNSTILE_SECRET_KEY, response: token });
+  if (ip && ip !== "unknown") body.set("remoteip", ip);
+  try {
+    const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body });
+    const data = await r.json();
+    if (!data.success) return false;
+    if (env.TURNSTILE_HOSTNAME && data.hostname !== env.TURNSTILE_HOSTNAME) return false;
+    if (env.TURNSTILE_ACTION && data.action !== env.TURNSTILE_ACTION) return false;
+    return true;
+  } catch { return false; }
+}
+async function readBodyCapped(request) {
+  const declared = Number(request.headers.get("content-length") || 0);
+  if (declared > MAX_BODY_BYTES) return null;
+  if (!request.body) return new ArrayBuffer(0);
+  const reader = request.body.getReader();
+  const chunks = []; let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_BODY_BYTES) { try { await reader.cancel(); } catch {} return null; }
+    chunks.push(value);
   }
-  return h;
+  const out = new Uint8Array(total); let off = 0;
+  for (const c of chunks) { out.set(c, off); off += c.byteLength; }
+  return out.buffer;
 }
-function json(env, request, status, data) {
-  const h = baseHeaders(env, request);
-  h.set("Content-Type", "application/json; charset=utf-8");
-  return new Response(JSON.stringify(data), { status, headers: h });
-}
-function fail(env, request, status, code, message) {
-  return json(env, request, status, { ok: false, error: code, message });
-}
-async function readJson(bucket, key) {
-  const obj = await bucket.get(key);
+async function getManifest(store, code) {
+  const obj = await store.get(`manifest:${code}`);
   if (!obj) return null;
   try { return await obj.json(); } catch { return null; }
 }
-function publicItem(meta) {
-  return { id: meta.id, folder: meta.folder, category: meta.category, title: meta.title,
-    description: meta.description, name: meta.name, size: meta.size,
-    createdAt: meta.createdAt, expiresAt: meta.expiresAt };
-}
-async function verifyTurnstile(env, token, ip) {
-  if (!env.TURNSTILE_SECRET_KEY) return "disabled";
-  if (!token) return "missing";
-  const body = new FormData();
-  body.set("secret", env.TURNSTILE_SECRET_KEY);
-  body.set("response", token);
-  if (ip) body.set("remoteip", ip);
-  const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body });
-  const data = await res.json().catch(() => ({}));
-  return data.success ? "ok" : "invalid";
-}
-function rateLimited(ip) {
-  const now = Date.now();
-  const list = (uploadsByIp.get(ip) || []).filter((t) => now - t < 60 * 60 * 1000);
-  if (list.length >= 20) { uploadsByIp.set(ip, list); return true; }
-  list.push(now); uploadsByIp.set(ip, list); return false;
-}
-async function upload(request, env) {
-  const bucket = store(env);
-  const ip = request.headers.get("CF-Connecting-IP") || "";
-  const declared = Number(request.headers.get("Content-Length") || 0);
-  if (declared > MAX_FILE_BYTES + 1024 * 1024) return fail(env, request, 413, "TOO_LARGE", "Arquivo acima de 25 MB.");
+function manifestLive(m) { return !!m && !m.deleted && Number(m.expiresAt) > Date.now(); }
+
+async function handleUpload(request, env, store) {
+  if (!env.TURNSTILE_SECRET_KEY) return err("UPLOAD_CLOSED", 503);
+  const buffer = await readBodyCapped(request);
+  if (!buffer) return err("FILE_TOO_LARGE", 413);
   let form;
-  try { form = await request.formData(); } catch { return fail(env, request, 400, "BAD_FORM", "Envio inválido."); }
-  const check = await verifyTurnstile(env, String(form.get("turnstileToken") || ""), ip);
-  if (check === "disabled") return fail(env, request, 503, "UPLOAD_DISABLED", "Envio desativado: Turnstile não configurado.");
-  if (check !== "ok") return fail(env, request, 403, "TURNSTILE", "Verificação anti-robô falhou.");
-  if (rateLimited(ip || "sem-ip")) return fail(env, request, 429, "RATE_LIMIT", "Muitos envios. Tente mais tarde.");
+  try {
+    form = await new Request(request.url, { method: "POST", headers: request.headers, body: buffer }).formData();
+  } catch { return err("BAD_FORM", 400); }
   const file = form.get("file");
-  if (!file || typeof file === "string" || !file.size) return fail(env, request, 400, "NO_FILE", "Nenhum arquivo.");
-  if (file.size > MAX_FILE_BYTES) return fail(env, request, 413, "TOO_LARGE", "Arquivo acima de 25 MB.");
-  let code = String(form.get("collectionCode") || "").trim().toLowerCase();
-  let adminToken = null;
-  const now = Date.now();
-  if (!code) {
-    code = randomHex(32); adminToken = randomHex(32);
-    const hash = await sha256(code);
-    await bucket.put(`collections/${hash}/manifest.json`, JSON.stringify({
-      adminTokenHash: await sha256(adminToken), createdAt: now, expiresAt: now + TTL_MS }));
+  if (!file || typeof file === "string") return err("NO_FILE", 400);
+  const name = safeName(file.name);
+  if (!ALLOWED_EXT.has(extOf(name))) return err("FILE_TYPE_NOT_ALLOWED", 400);
+  if (!file.size || file.size > MAX_FILE_BYTES) return err("FILE_TOO_LARGE", 413);
+  const idemKey = request.headers.get("idempotency-key") || "";
+  let idemRecordKey = null;
+  if (idemKey) {
+    if (!UUID_RE.test(idemKey)) return err("BAD_IDEMPOTENCY_KEY", 400);
+    idemRecordKey = `idem:${await sha256Hex(idemKey)}`;
+    const prior = await store.get(idemRecordKey);
+    if (prior) {
+      const saved = await prior.json();
+      return json({ ok: true, duplicate: true, ...saved });
+    }
+  }
+  const ip = request.headers.get("cf-connecting-ip") || "unknown";
+  const turnstile = await verifyTurnstile(env, String(form.get("turnstileToken") || ""), ip);
+  if (turnstile === "closed") return err("UPLOAD_CLOSED", 503);
+  if (!turnstile) return err("TURNSTILE_FAILED", 403);
+  if (rateLimited(ip)) return err("RATE_LIMITED", 429);
+  const collectionCodeIn = String(form.get("collectionCode") || "");
+  const adminTokenIn = String(form.get("adminToken") || request.headers.get("x-admin-token") || "");
+  let collectionCode, manifest, adminToken = null, isNew = false;
+  if (collectionCodeIn) {
+    if (!CODE_RE.test(collectionCodeIn)) return err("BAD_COLLECTION", 400);
+    manifest = await getManifest(store, collectionCodeIn);
+    if (!manifestLive(manifest)) return err("COLLECTION_NOT_FOUND", 404);
+    if (!(await tokenMatches(adminTokenIn, manifest.adminHash))) return err("FORBIDDEN", 403);
+    const quota = Math.max(1, Number(env.MAX_FILES_PER_COLLECTION || 50));
+    const existing = await store.listAll(`meta:${collectionCodeIn}:`, quota);
+    if (existing.length >= quota) return err("COLLECTION_FULL", 409);
+    collectionCode = collectionCodeIn;
   } else {
-    if (!CODE_RE.test(code)) return fail(env, request, 400, "BAD_CODE", "Código da coleção inválido.");
-    const hash = await sha256(code);
-    const manifest = await readJson(bucket, `collections/${hash}/manifest.json`);
-    if (!manifest || manifest.expiresAt <= now) return fail(env, request, 404, "NOT_FOUND", "Coleção não encontrada ou expirada.");
-    const given = request.headers.get("X-Admin-Token") || "";
-    if (!sameHash(await sha256(given), manifest.adminTokenHash))
-      return fail(env, request, 403, "ADMIN_TOKEN", "Para adicionar nesta coleção, informe o token de administração.");
+    isNew = true;
+    collectionCode = randomHex(32);
+    adminToken = randomHex(32);
+    const now = Date.now();
+    manifest = { slug: slug(form.get("slug")), createdAt: now, expiresAt: now + TTL_MS, adminHash: await sha256Hex(adminToken) };
   }
-  const hash = await sha256(code);
-  const id = randomHex(16);
+  const expiresAt = manifest.expiresAt;
+  const fileId = randomHex(16);
   const deleteToken = randomHex(32);
-  const meta = { id, folder: slug(form.get("folder"), "geral"), category: slug(form.get("category"), "geral"),
-    title: cleanText(form.get("title"), 120), description: cleanText(form.get("description"), 500),
-    name: safeName(file.name), size: file.size, createdAt: now, expiresAt: now + TTL_MS,
-    deleteTokenHash: await sha256(deleteToken) };
-  await bucket.put(`collections/${hash}/blobs/${id}`, file.stream());
-  await bucket.put(`collections/${hash}/meta/${id}.json`, JSON.stringify(meta));
-  return json(env, request, 201, { ok: true, collectionCode: code, adminToken, deleteToken,
-    item: publicItem(meta),
-    aviso: "Guarde adminToken/deleteToken: eles não aparecem de novo. Quem tem o link da coleção baixa os arquivos." });
-}
-async function listFiles(request, env, code) {
-  const bucket = store(env);
-  if (!CODE_RE.test(code)) return fail(env, request, 404, "NOT_FOUND", "Coleção não encontrada.");
-  const hash = await sha256(code);
-  const manifest = await readJson(bucket, `collections/${hash}/manifest.json`);
-  if (!manifest || manifest.expiresAt <= Date.now()) return fail(env, request, 404, "NOT_FOUND", "Coleção não encontrada ou expirada.");
-  const url = new URL(request.url);
-  const folder = url.searchParams.get("folder") || "";
-  const category = url.searchParams.get("category") || "";
-  const listed = await bucket.list({ prefix: `collections/${hash}/meta/`, limit: 100,
-    cursor: url.searchParams.get("cursor") || undefined });
-  const items = [];
-  for (const obj of listed.objects) {
-    const meta = await readJson(bucket, obj.key);
-    if (!meta || meta.expiresAt <= Date.now()) continue;
-    if (folder && meta.folder !== folder) continue;
-    if (category && meta.category !== category) continue;
-    items.push(publicItem(meta));
+  const meta = { fileId, collectionCode, name, size: file.size, type: "application/octet-stream", createdAt: Date.now(), expiresAt, deleteHash: await sha256Hex(deleteToken) };
+  const written = [];
+  try {
+    if (isNew) { await store.put(`manifest:${collectionCode}`, JSON.stringify(manifest), expiresAt); written.push(`manifest:${collectionCode}`); }
+    await store.put(`blob:${collectionCode}:${fileId}`, file, expiresAt); written.push(`blob:${collectionCode}:${fileId}`);
+    await store.put(`meta:${collectionCode}:${fileId}`, JSON.stringify(meta), expiresAt); written.push(`meta:${collectionCode}:${fileId}`);
+    const after = await getManifest(store, collectionCode);
+    if (!manifestLive(after)) throw Object.assign(new Error("gone"), { code: "COLLECTION_GONE" });
+  } catch (e) {
+    for (const k of written.reverse()) { try { await store.delete(k); } catch {} }
+    return err(e.code || "STORAGE_FAILED", e.code ? 410 : 502);
   }
-  items.sort((a, b) => a.folder.localeCompare(b.folder) || a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
-  return json(env, request, 200, { ok: true, count: items.length, items, cursor: listed.truncated ? listed.cursor : null });
+  const result = { collectionCode, slug: manifest.slug, fileId, name, size: file.size, expiresAt, downloadPath: `/d/${collectionCode}/${fileId}`, deleteToken, adminToken };
+  if (idemRecordKey) {
+    const saved = { collectionCode, slug: manifest.slug, fileId, name, size: file.size, expiresAt, downloadPath: result.downloadPath, deleteToken: null, adminToken: null };
+    try { await store.put(idemRecordKey, JSON.stringify(saved), expiresAt); } catch {}
+  }
+  return json({ ok: true, ...result }, 201);
 }
-async function download(request, env, code, id) {
-  const bucket = store(env);
-  if (!CODE_RE.test(code) || !ID_RE.test(id)) return fail(env, request, 404, "NOT_FOUND", "Arquivo não encontrado.");
-  const hash = await sha256(code);
-  const meta = await readJson(bucket, `collections/${hash}/meta/${id}.json`);
-  if (!meta) return fail(env, request, 404, "NOT_FOUND", "Arquivo não encontrado.");
-  if (meta.expiresAt <= Date.now()) return fail(env, request, 410, "EXPIRED", "Arquivo expirado.");
-  const obj = await bucket.get(`collections/${hash}/blobs/${id}`);
-  if (!obj) return fail(env, request, 404, "NOT_FOUND", "Arquivo não encontrado.");
-  const h = baseHeaders(env, request);
-  h.set("Content-Type", "application/octet-stream");
-  h.set("Content-Disposition", `attachment; filename*=UTF-8''${encodeURIComponent(meta.name)}`);
-  h.set("Content-Length", String(meta.size));
-  return new Response(obj.body, { headers: h });
+async function handleList(store, code) {
+  if (!CODE_RE.test(code)) return err("BAD_COLLECTION", 400);
+  const manifest = await getManifest(store, code);
+  if (!manifestLive(manifest)) return err("COLLECTION_NOT_FOUND", 404);
+  const keys = await store.listAll(`meta:${code}:`);
+  const files = [];
+  for (const k of keys) {
+    const obj = await store.get(k); if (!obj) continue;
+    const m = await obj.json();
+    if (m.expiresAt <= Date.now()) continue;
+    files.push({ fileId: m.fileId, name: m.name, size: m.size, expiresAt: m.expiresAt, downloadPath: `/d/${code}/${m.fileId}` });
+  }
+  files.sort((a, b) => a.name.localeCompare(b.name));
+  return json({ ok: true, collectionCode: code, slug: manifest.slug, expiresAt: manifest.expiresAt, files });
 }
-async function deleteFile(request, env, code, id) {
-  const bucket = store(env);
-  if (!CODE_RE.test(code) || !ID_RE.test(id)) return fail(env, request, 404, "NOT_FOUND", "Arquivo não encontrado.");
-  const hash = await sha256(code);
-  const meta = await readJson(bucket, `collections/${hash}/meta/${id}.json`);
-  if (!meta) return fail(env, request, 404, "NOT_FOUND", "Arquivo não encontrado.");
-  const manifest = await readJson(bucket, `collections/${hash}/manifest.json`);
-  const del = request.headers.get("X-Delete-Token") || "";
-  const adm = request.headers.get("X-Admin-Token") || "";
-  const okDel = del && sameHash(await sha256(del), meta.deleteTokenHash);
-  const okAdm = adm && manifest && sameHash(await sha256(adm), manifest.adminTokenHash);
-  if (!okDel && !okAdm) return fail(env, request, 403, "TOKEN", "Token de exclusão inválido.");
-  await bucket.delete([`collections/${hash}/blobs/${id}`, `collections/${hash}/meta/${id}.json`]);
-  return json(env, request, 200, { ok: true });
+async function handleDownload(store, code, fileId) {
+  if (!CODE_RE.test(code) || !ID_RE.test(fileId)) return err("NOT_FOUND", 404);
+  const manifest = await getManifest(store, code);
+  if (!manifestLive(manifest)) return err("NOT_FOUND", 404);
+  const metaObj = await store.get(`meta:${code}:${fileId}`);
+  if (!metaObj) return err("NOT_FOUND", 404);
+  const meta = await metaObj.json();
+  if (meta.collectionCode !== code || meta.expiresAt <= Date.now()) return err("NOT_FOUND", 404);
+  const blob = await store.get(`blob:${code}:${fileId}`);
+  if (!blob) return err("NOT_FOUND", 404);
+  return new Response(blob.body, { headers: {
+    "Content-Type": "application/octet-stream",
+    "Content-Disposition": `attachment; filename="arquivo"; filename*=UTF-8''${encodeFilename(meta.name)}`,
+    "Content-Length": String(blob.body.byteLength),
+    "Cache-Control": "private, no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "sandbox",
+  } });
 }
-async function deleteCollection(request, env, code) {
-  const bucket = store(env);
-  if (!CODE_RE.test(code)) return fail(env, request, 404, "NOT_FOUND", "Coleção não encontrada.");
-  const hash = await sha256(code);
-  const manifest = await readJson(bucket, `collections/${hash}/manifest.json`);
-  if (!manifest) return fail(env, request, 404, "NOT_FOUND", "Coleção não encontrada.");
-  const adm = request.headers.get("X-Admin-Token") || "";
-  if (!sameHash(await sha256(adm), manifest.adminTokenHash))
-    return fail(env, request, 403, "ADMIN_TOKEN", "Token de administração inválido.");
-  let cursor;
-  do {
-    const listed = await bucket.list({ prefix: `collections/${hash}/`, limit: 100, cursor });
-    if (listed.objects.length) await bucket.delete(listed.objects.map((o) => o.key));
-    cursor = listed.truncated ? listed.cursor : undefined;
-  } while (cursor);
-  return json(env, request, 200, { ok: true });
+async function handleDeleteFile(request, store, code, fileId) {
+  if (!CODE_RE.test(code) || !ID_RE.test(fileId)) return err("NOT_FOUND", 404);
+  const manifest = await getManifest(store, code);
+  if (!manifestLive(manifest)) return err("NOT_FOUND", 404);
+  const metaObj = await store.get(`meta:${code}:${fileId}`);
+  if (!metaObj) return err("NOT_FOUND", 404);
+  const meta = await metaObj.json();
+  const token = request.headers.get("x-delete-token") || "";
+  const admin = request.headers.get("x-admin-token") || "";
+  if (!(await tokenMatches(token, meta.deleteHash)) && !(await tokenMatches(admin, manifest.adminHash))) return err("FORBIDDEN", 403);
+  await store.delete(`meta:${code}:${fileId}`);
+  await store.delete(`blob:${code}:${fileId}`);
+  return json({ ok: true, deleted: fileId });
 }
+async function handleDeleteCollection(request, store, code) {
+  if (!CODE_RE.test(code)) return err("BAD_COLLECTION", 400);
+  const manifest = await getManifest(store, code);
+  if (!manifest) return err("COLLECTION_NOT_FOUND", 404);
+  const admin = request.headers.get("x-admin-token") || "";
+  if (!(await tokenMatches(admin, manifest.adminHash))) return err("FORBIDDEN", 403);
+  if (!manifest.deleted) {
+    const tombstone = { ...manifest, deleted: true, deletedAt: Date.now() };
+    await store.put(`manifest:${code}`, JSON.stringify(tombstone), manifest.expiresAt);
+  }
+  const keys = await store.listAll(`meta:${code}:`);
+  for (const k of keys) {
+    const fileId = k.split(":").pop();
+    await store.delete(k);
+    await store.delete(`blob:${code}:${fileId}`);
+  }
+  return json({ ok: true, deletedCollection: code, files: keys.length });
+}
+
+export { safeName, slug, timingSafeEqual, encodeFilename, manifestLive };
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const origin = request.headers.get("Origin");
-    if (origin && env.ALLOWED_ORIGIN && origin !== env.ALLOWED_ORIGIN)
-      return fail(env, request, 403, "ORIGIN", "Origem não permitida.");
-    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: baseHeaders(env, request) });
-    if (!env.KV && !env.BUCKET) return fail(env, request, 503, "NO_STORE", "Armazenamento KV não configurado.");
+    const origin = request.headers.get("origin");
+    const allowed = env.ALLOWED_ORIGIN || "";
+    if (origin && origin !== allowed) return err("ORIGIN_NOT_ALLOWED", 403);
+    const cors = allowed ? { "Access-Control-Allow-Origin": allowed, "Access-Control-Allow-Methods": "GET,POST,DELETE,OPTIONS", "Access-Control-Allow-Headers": "Content-Type,X-Delete-Token,X-Admin-Token,Idempotency-Key", "Vary": "Origin" } : {};
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+    const store = kvStore(env.VIRA_LINK_KV);
+    let res;
     try {
-      if (request.method === "GET" && url.pathname === "/api/health")
-        return json(env, request, 200, { ok: true, storage: env.KV ? "kv" : "r2",
-          uploadEnabled: Boolean(env.TURNSTILE_SECRET_KEY), maxFileBytes: MAX_FILE_BYTES, ttlDays: 7 });
-      if (request.method === "POST" && url.pathname === "/api/upload") return upload(request, env);
-      let m = url.pathname.match(/^\/api\/collections\/([a-f0-9]{64})\/files$/);
-      if (request.method === "GET" && m) return listFiles(request, env, m[1]);
-      m = url.pathname.match(/^\/api\/collections\/([a-f0-9]{64})\/files\/([a-f0-9]{32})$/);
-      if (request.method === "GET" && m) return download(request, env, m[1], m[2]);
-      if (request.method === "DELETE" && m) return deleteFile(request, env, m[1], m[2]);
-      m = url.pathname.match(/^\/api\/collections\/([a-f0-9]{64})$/);
-      if (request.method === "DELETE" && m) return deleteCollection(request, env, m[1]);
-      return fail(env, request, 404, "NOT_FOUND", "Rota não encontrada. Não existe listagem pública global.");
-    } catch {
-      return fail(env, request, 500, "ERROR", "Erro interno.");
-    }
+      if (url.pathname === "/health") res = json({ ok: true, service: "vira-link", uploadEnabled: !!env.TURNSTILE_SECRET_KEY });
+      else if (url.pathname === "/upload" && request.method === "POST") res = await handleUpload(request, env, store);
+      else if (url.pathname.startsWith("/c/") && request.method === "GET") res = await handleList(store, url.pathname.slice(3));
+      else if (url.pathname.startsWith("/d/") && request.method === "GET") { const [, , code, fileId] = url.pathname.split("/"); res = await handleDownload(store, code || "", fileId || ""); }
+      else if (url.pathname.startsWith("/f/") && request.method === "DELETE") { const [, , code, fileId] = url.pathname.split("/"); res = await handleDeleteFile(request, store, code || "", fileId || ""); }
+      else if (url.pathname.startsWith("/c/") && request.method === "DELETE") res = await handleDeleteCollection(request, store, url.pathname.slice(3));
+      else res = err("NOT_FOUND", 404);
+    } catch { res = err("INTERNAL", 500); }
+    const headers = new Headers(res.headers);
+    for (const [k, v] of Object.entries(cors)) headers.set(k, v);
+    return new Response(res.body, { status: res.status, headers });
   },
 };
