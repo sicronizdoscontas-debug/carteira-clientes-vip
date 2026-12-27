@@ -27,3 +27,10 @@ Cadastro de clientes num único arquivo: quanto deve, quanto pagou, saldo a rece
 
 ## Licença
 MIT — veja LICENSE. Não coloque dados reais de clientes neste repositório.
+
+
+## 🔒 PIN opcional (criptografia de verdade)
+Em **Meu link-chave**, crie um PIN (6+ caracteres misturando letras e números, ou frase longa) e toque em **Gerar link protegido**. O link passa a ser criptografado com AES-GCM + PBKDF2 (600 mil iterações) no próprio aparelho: quem abrir sem o PIN não vê nada. **Esqueceu o PIN, perdeu o cadastro — sem recuperação.** Guarde o PIN separado do link. O modo sem PIN continua funcionando.
+
+## Entrar com Google — pendência honesta
+O botão aparece desativado na página: esta é uma página estática, sem servidor. Login Google real exige que o dono crie um **OAuth Client ID no Google Cloud** e autorize o domínio `sicronizdoscontas-debug.github.io`. Até lá, a entrada real é o link-chave + PIN. Não há login falso.
