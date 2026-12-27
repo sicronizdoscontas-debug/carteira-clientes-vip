@@ -7,7 +7,7 @@ function $(s,r){return (r||document).querySelector(s)} function esc(s){return St
 function brl(v){return Number(v||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}
 function num(v){var n=parseFloat(String(v==null?0:v).replace(",","."));return isFinite(n)?n:0}
 function chaveSegura(k){if(/^sb_secret_/.test(k))return false;try{var p=JSON.parse(atob(k.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));return p.role!=='service_role'}catch(e){return !/service_role/.test(k)}}function campo(c,ks,d){for(var i=0;i<ks.length;i++)if(c[ks[i]]!=null&&c[ks[i]]!=="")return c[ks[i]];return d}
-function nome(c){return campo(c,["nome","name"],"(sem nome)")} function fone(c){return String(campo(c,["telefone","fone","whatsapp"],""))}
+function campo(c,ks,d){for(var i=0;i<ks.length;i++)if(c[ks[i]]!=null&&c[ks[i]]!=="")return c[ks[i]];return d}function nome(c){return campo(c,["nome","name"],"(sem nome)")} function fone(c){return String(campo(c,["telefone","fone","whatsapp"],""))}
 function total(c){return num(campo(c,["deve","total","valor","divida","valorTotal"],0))} function pago(c){return num(campo(c,["pago","valorPago"],0))}
 function saldo(c){return Math.max(0,total(c)-pago(c))}
 function fim(c){var v=campo(c,["expira","expiracao","fim","vencimento"],"");var d=new Date(v);return isNaN(d)?null:d}
