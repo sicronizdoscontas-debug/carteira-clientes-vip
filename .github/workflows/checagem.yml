@@ -19,3 +19,5 @@ jobs:
           echo "OK: index.html presente e sem duplicacao conhecida"
       - name: Teste em Python
         run: python3 testes/teste.py
+      - name: Teste Orbita
+        run: python3 testes/test_orbita.py
