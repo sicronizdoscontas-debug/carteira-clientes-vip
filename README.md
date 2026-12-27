@@ -1,2 +1,29 @@
-# carteira-clientes-vip
-Carteira digital de clientes VIP: dívida, saldo e expiração. Link é a chave — dados no fragmento da URL, sem servidor.
+# 💳 Carteira de Clientes VIP
+
+**Site:** https://sicronizdoscontas-debug.github.io/carteira-clientes-vip/
+
+Cadastro de clientes num único arquivo: quanto deve, quanto pagou, saldo a receber, plano VIP, início e expiração (dia + horário), status ativo / vencendo / vencido. Verde, amarelo e azul, letra grande, feito para celular.
+
+## Como usar
+1. Abra o site e cadastre o cliente (nome, valores, expiração).
+2. Toque em **Salvar cliente e gerar link**.
+3. Toque em **Copiar link** e guarde o link num lugar seguro (ex.: bloco de notas privado).
+4. Ao abrir esse link, o cadastro volta exatamente como estava — em qualquer aparelho.
+5. A cada alteração, copie o **novo** link (ele muda quando os dados mudam) e baixe o backup JSON de vez em quando.
+
+## 🔑 O link é a chave — leia isto
+- Sem servidor e sem conta: os dados ficam codificados **dentro do próprio link**, depois do `#` (o fragmento não é enviado ao servidor).
+- O link **não expira** enquanto esta página existir.
+- **Quem tiver o link vê tudo.** Não compartilhe, não poste, cuidado com print da barra de endereço e com histórico de navegador compartilhado.
+- Codificação não é criptografia: é só um formato compacto. Trate o link como senha.
+- Se perder o link e o backup JSON, perde o cadastro. Não há "esqueci minha senha".
+- Próximo passo planejado: PIN opcional com criptografia no aparelho (ver Issues).
+
+## Recursos
+- Vários clientes, busca e filtro (ativos, vencendo em 7 dias, vencidos, com saldo)
+- Editar/excluir com confirmação, resumo de total a receber
+- Atalhos de prazo +30/+90/+365 dias, imprimir, backup baixar/importar JSON
+- Acessível: letra grande, alto contraste, botões grandes, teclado
+
+## Licença
+MIT — veja LICENSE. Não coloque dados reais de clientes neste repositório.
