@@ -1,6 +1,6 @@
 // Offline seguro: cacheia SOMENTE arquivos estaticos da pagina.
 // Nunca guarda dados de clientes (eles vivem no fragmento # do link / PIN).
-const CACHE = 'carteira-cadastro-v14';
+const CACHE = 'carteira-cadastro-v15';
 const ARQUIVOS = ['./', 'index.html', 'manifest.json', 'icon.svg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)));
