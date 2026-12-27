@@ -13,7 +13,7 @@ assert 'btnDesfazer' in html
 assert 'eval(' not in html, 'eval proibido'
 assert html.count('const recebido') == 1
 man = json.loads(Path('manifest.json').read_text(encoding='utf-8'))
-assert man['name'] == 'Carteira de Cadastro'
+assert 'Órbita' in man['name']
 assert Path('icon.svg').exists()
 sw = Path('sw.js').read_text(encoding='utf-8')
 assert 'manifest.json' in sw
@@ -22,3 +22,5 @@ assert html.count('id="desbloqueio"') == 1, 'secao PIN duplicada'
 assert html.count('id="visaoCliente"') == 1
 assert 'btnSouCliente' in html
 assert 'contagem' in html
+import sys; sys.path.insert(0, 'testes')
+from test_orbita import test_orbita; test_orbita()
