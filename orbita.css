@@ -1,0 +1,21 @@
+/* Órbita — roxo, azul-marinho, preto, branco e neon. Acessível p/ catarata: contraste alto, letra e botões grandes, sem depender só de cor. */
+:root{--orb-bg:#05010f;--orb-navy:#0a1030;--orb-purple:#7c3aed;--orb-violet:#a855f7;--orb-neon:#22d3ee;--orb-text:#fff;--orb-muted:#e9e4ff;--orb-card:#12082e;--orb-line:#8b5cf6}
+body{background:radial-gradient(1000px 600px at 80% -10%,#3b0764,transparent),radial-gradient(900px 500px at 0 10%,#172554,transparent),var(--orb-bg)!important;color:var(--orb-text)!important;font-size:19px;line-height:1.55}
+h1,h2,h3{color:#fff!important} a{color:#67e8f9!important;text-decoration:underline}
+main>*,section,article{background:linear-gradient(160deg,rgba(18,8,46,.96),rgba(10,16,48,.96))!important;color:#fff!important;border:2px solid var(--orb-line)!important;border-radius:18px!important;box-shadow:0 0 24px rgba(124,58,237,.35)}
+button,input,select,textarea{min-height:52px;font-size:1rem;border-radius:12px!important}
+button{background:linear-gradient(90deg,var(--orb-purple),#2563eb)!important;color:#fff!important;border:2px solid #c4b5fd!important;font-weight:700;padding:.65rem 1rem;cursor:pointer}
+button:hover,button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:4px solid var(--orb-neon)!important;outline-offset:3px}
+input,select,textarea{background:#fff!important;color:#0a1030!important;border:3px solid #a78bfa!important;padding:.6rem}
+label{color:#fff!important;font-weight:700}
+.orb-hero{padding:1rem;text-align:center}.orb-hero img{max-width:100%;height:auto;border-radius:18px;border:2px solid var(--orb-neon)}
+.orb-menu{display:flex;flex-wrap:wrap;gap:.6rem;position:sticky;top:0;z-index:50;padding:.7rem;background:#05010f!important}
+.orb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1rem}.orb-kpi{padding:1rem}.orb-kpi b{font-size:1.7rem;display:block;color:#67e8f9}
+.orb-card{padding:1rem;margin:.8rem 0}.orb-badge{display:inline-block;padding:.25rem .7rem;border-radius:999px;font-weight:800;border:2px solid #fff;color:#000;background:#fff}
+.orb-verde{background:#22c55e}.orb-amarelo{background:#facc15}.orb-laranja{background:#fb923c}.orb-vermelho{background:#ef4444;color:#fff}.orb-preto{background:#000;color:#fff}.orb-azul{background:#38bdf8}
+.orb-bar{height:22px;background:#1e1b4b;border:2px solid #fff;border-radius:999px;overflow:hidden}.orb-bar>i{display:block;height:100%;background:linear-gradient(90deg,#22d3ee,#a855f7,#ec4899)}
+.orb-chart{display:flex;align-items:end;gap:8px;height:160px;padding:1rem}.orb-chart div{flex:1;background:linear-gradient(#22d3ee,#7c3aed);min-height:4px;border:1px solid #fff;text-align:center;color:#fff;font-size:.8rem}
+.orb-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.6rem}.orb-small{color:var(--orb-muted);font-size:.95rem}
+body.orb-letra-gigante{font-size:23px}body.orb-contraste{filter:contrast(1.25)}body.orb-sem-animacao *{animation:none!important;transition:none!important}
+@media(max-width:640px){body{font-size:18px}.orb-menu button{flex:1 1 42%}}
+@media print{body{background:#fff!important;color:#000!important}.orb-menu{display:none}}
