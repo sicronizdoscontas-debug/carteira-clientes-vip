@@ -38,3 +38,10 @@ service cloud.firestore {
 
 ## Alternativas comparadas
 Ver `TREINO-GITHUB.md`: GitHub Pages (hoje), Cloudflare Pages, Netlify, Vercel, Supabase. Para login Google + banco no mesmo lugar, Firebase é o caminho mais direto.
+
+## Comprovantes e admin (estrutura futura)
+- Coleção `comprovantes/{id}`: nome, valorCentavos (inteiro), pagoEm, validade, arquivoUrl, status `pendente|aprovado|recusado`, criadoEm.
+- Cliente logado cria só como `pendente`; nunca aprova o próprio. Admin (claim `admin:true` ou documento `admins/{uid}`) lê pendentes, aprova/recusa e renova a assinatura.
+- Storage `comprovantes/{uid}/{arquivo}`: só o dono envia/lê; admin lê para conferir. Limitar tamanho/tipo (imagem/PDF) nas regras.
+- Notificação ao aluno: tela admin de pendências + aviso com nome, valor, data/hora e validade; push/e-mail só com Cloud Functions (plano pago) — não prometer tempo real sem isso.
+- Hoje, sem Firebase: cliente gera mensagem e manda no WhatsApp; nada chega sozinho ao admin.
