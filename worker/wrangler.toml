@@ -1,0 +1,24 @@
+# Vira Link — exemplo SEM segredos. Não coloque chave/token aqui.
+# Antes de publicar: confira limites/preços atuais na documentação oficial da Cloudflare.
+name = "vira-link-worker"
+main = "worker.js"
+compatibility_date = "2026-08-01"
+workers_dev = true
+
+[vars]
+# Origem exata do GitHub Pages (CORS). Ajuste se o domínio mudar.
+ALLOWED_ORIGIN = "https://sicronizdoscontas-debug.github.io"
+
+[[r2_buckets]]
+binding = "BUCKET"
+# Crie este bucket PRIVADO no R2. NÃO habilite r2.dev nem domínio público.
+bucket_name = "vira-link-privado"
+
+[triggers]
+# Limpeza diária dos arquivos expirados (7 dias).
+crons = ["17 3 * * *"]
+
+# Segredo do Turnstile (obrigatório para liberar upload; sem ele => 503):
+#   npx wrangler secret put TURNSTILE_SECRET_KEY
+# Publicar (só depois de criar bucket privado + Turnstile):
+#   cd worker && npx wrangler deploy
