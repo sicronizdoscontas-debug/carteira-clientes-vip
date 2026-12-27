@@ -46,8 +46,8 @@ Quem tem o link da coleção baixa. Apaga em 7 dias. Até 25 MB por arquivo.</p>
 </main><script>
 'use strict';
 // ===== CONFIGURAÇÃO (preencher só depois de publicar o Worker) =====
-const WORKER_URL = '';          // ex.: 'https://vira-link-worker.SEU-SUBDOMINIO.workers.dev'
-const TURNSTILE_SITE_KEY = '';  // chave PÚBLICA do Turnstile; a secreta fica só no Worker
+const WORKER_URL = 'https://vira-link-worker.sicronizdoscontas.workers.dev';          // ex.: 'https://vira-link-worker.SEU-SUBDOMINIO.workers.dev'
+const TURNSTILE_SITE_KEY = '0x4AAAAAAHEd-IS3cTsHhCFr';  // chave PÚBLICA do Turnstile; a secreta fica só no Worker
 // Sem os dois, o envio fica DESATIVADO de propósito (nada sai do aparelho).
 const MAX = 25 * 1024 * 1024;
 const $ = (id) => document.getElementById(id);
