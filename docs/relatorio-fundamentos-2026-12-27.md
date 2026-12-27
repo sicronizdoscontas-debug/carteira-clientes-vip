@@ -11,6 +11,10 @@ Data: 2026-12-27. Branch: `fundamentos-seguranca-testes` (nunca `main` direto). 
 - Front sem `innerHTML` com dado do usuário.
 
 ## Achados
+
+
+## Adendo (achado durante a correção)
+- D1 Integração front x worker quebrada na main: front chamava `/api/upload`, `/api/collections/:code/files`, `data.items/item.id/folder/category/message`; worker expõe `/upload`, `/c/:code`, `data.files/downloadPath/error` e campo `slug`. Corrigido alinhando o front ao contrato do worker + `Idempotency-Key` por tentativa; worker aceita `X-Admin-Token` além do campo do form.
 ### P0
 - A1 Download não lê manifest: baixa mesmo com coleção apagada/expirada se meta+blob existirem.
 - A2 Adicionar arquivo renova meta/blob +7d além do manifest.
