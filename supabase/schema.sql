@@ -27,4 +27,4 @@ create policy clientes_proprio on public.clientes for select using(user_id=auth.
 create policy comp_cliente_insert on public.comprovantes for insert with check(status='pendente' and exists(select 1 from public.clientes c where c.id=cliente_id and c.user_id=auth.uid() and c.admin_id=comprovantes.admin_id));
 create policy comp_cliente_select on public.comprovantes for select using(exists(select 1 from public.clientes c where c.id=cliente_id and c.user_id=auth.uid()));
 create policy comp_admin on public.comprovantes for all using(admin_id=auth.uid() and public.is_admin()) with check(admin_id=auth.uid() and public.is_admin());
--- anon: nenhuma policy = nenhum acesso.
+/* anon: nenhuma policy + REVOKE explicito. Testar select sem login: deve falhar/vazio. */ revoke all on public.profiles, public.admin_config, public.invites, public.clientes, public.comprovantes from anon; grant select, insert, update, delete on public.profiles, public.admin_config, public.invites, public.clientes, public.comprovantes to authenticated; -- RLS filtra por auth.uid()
