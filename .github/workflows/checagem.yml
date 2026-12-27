@@ -17,3 +17,5 @@ jobs:
           grep -q "btnProteger" index.html
           if [ "$(grep -o "const recebido" index.html | wc -l)" -ne 1 ]; then echo "Trecho duplicado do grafico"; exit 1; fi
           echo "OK: index.html presente e sem duplicacao conhecida"
+      - name: Teste em Python
+        run: python3 testes/teste.py
