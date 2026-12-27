@@ -64,3 +64,16 @@ body[data-aba="inicio"] #orbita{grid-column:1}
 body[data-aba="clientes"] #orb-busca-original,body[data-aba="clientes"] #orb-lista-original{grid-column:2}
 body[data-aba="financeiro"] #orb-calc-original{grid-column:2}
 @media(max-width:900px){#orb-login{grid-template-columns:1fr}.orb-login-arte{min-height:300px;max-height:380px}.orb-conta{padding:1.2rem}.orb-senha{grid-template-columns:1fr}}
+
+/* Simplificado: pouca coisa por tela, sem arrastar de lado, rolagem suave. */
+html{scroll-behavior:smooth}
+html,body{overflow-x:hidden;max-width:100%}
+*,*::before,*::after{box-sizing:border-box}
+main{width:100%;min-width:0}
+main>*{min-width:0;max-width:100%}
+img,video,canvas,table{max-width:100%}
+p,li,td,th,button,label{overflow-wrap:anywhere}
+.orb-menu{display:flex;flex-wrap:wrap;gap:.5rem;position:sticky;top:0;z-index:20}
+.orb-menu button{flex:1 1 140px}
+body[data-aba="inicio"] main>*:not(.orb-menu):not(#orbita){display:none!important}
+@media(max-width:640px){body{font-size:18px}main{padding:.6rem;gap:.7rem}.orb-menu button{flex:1 1 44%;min-height:52px;padding:.55rem}.orb-conta h2{font-size:1.8rem}.orb-login-arte{min-height:240px;max-height:300px}button,input,select,textarea{width:100%}.orb-menu button,.orb-senha button{width:auto}}
