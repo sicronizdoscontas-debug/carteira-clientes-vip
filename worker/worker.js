@@ -147,7 +147,7 @@ async function handleUpload(request, env, store) {
   if (!turnstile) return err("TURNSTILE_FAILED", 403);
   if (rateLimited(ip)) return err("RATE_LIMITED", 429);
   const collectionCodeIn = String(form.get("collectionCode") || "");
-  const adminTokenIn = String(form.get("adminToken") || "");
+  const adminTokenIn = String(form.get("adminToken") || request.headers.get("x-admin-token") || "");
   let collectionCode, manifest, adminToken = null, isNew = false;
   if (collectionCodeIn) {
     if (!CODE_RE.test(collectionCodeIn)) return err("BAD_COLLECTION", 400);
