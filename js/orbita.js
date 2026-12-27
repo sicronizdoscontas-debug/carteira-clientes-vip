@@ -97,3 +97,40 @@ function ligar(){window.addEventListener("carteira-atualizada",render);
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",montar);else montar();
 window.Orbita={PLANOS:PLANOS,estado:estado,restante:restante,progresso:progresso};
 })();
+
+/* Estrutura nova: abas do menu (uma area por vez), sem mudar link/PIN/dados. */
+(function(){"use strict";
+var ABA={"orb-login":"inicio","orb-dashboard":"dashboard","orb-clientes":"clientes","orb-financeiro":"financeiro","orb-equipe":"equipe","orb-avisos":"avisos","orb-perfil":"perfil","orb-acessibilidade":"acessibilidade","orb-backend":"supabase"};
+var abaAtual="inicio";
+function grupos(el){var t=(el.textContent||"").slice(0,200);
+ if(el.id==="orbita"||el.classList.contains("orb-menu"))return null;
+ if(el.id==="visaoCliente"||el.id==="desbloqueio")return["inicio","clientes","perfil"];
+ if(el.classList.contains("entrada"))return/administrador|admin/i.test(t)?["inicio","equipe"]:["inicio"];
+ if(el.classList.contains("resumo"))return["dashboard","financeiro"];
+ if(el.querySelector("#tituloForm")){el.id="orb-form-cliente";return["clientes"]}
+ if(el.querySelector("#busca")){el.id="orb-busca-original";return["clientes"]}
+ if(el.querySelector("#lista")){el.id="orb-lista-original";return["clientes"]}
+ if(el.querySelector("#calcExpressao")){el.id="orb-calc-original";return["financeiro"]}
+ if(/link-chave|backup/i.test(t))return["perfil"];
+ if(/sou cliente/i.test(t))return["clientes","perfil"];
+ return null}
+function aplicar(){var main=document.querySelector("main");if(!main)return;document.body.dataset.aba=abaAtual;
+ var painel=document.getElementById("orbita");
+ if(painel){var menu=painel.querySelector(".orb-menu");if(menu&&menu.parentNode!==main)main.insertBefore(menu,main.firstChild);
+  painel.querySelectorAll("img").forEach(function(img){var s=img.getAttribute("src")||"";
+   if(s==="login-galactico.svg")img.src="assets/login-galactico.svg";
+   if(s==="clientes-orbita.svg")img.src="assets/clientes-orbita.svg";});
+  Array.prototype.forEach.call(painel.children,function(el){var a=el.classList.contains("orb-hero")?"inicio":ABA[el.id];
+   if(a)el.toggleAttribute("data-aba-oculta",a!==abaAtual)});}
+ Array.prototype.forEach.call(main.children,function(el){var g=grupos(el);
+  if(g)el.toggleAttribute("data-aba-oculta",g.indexOf(abaAtual)<0)});
+ document.querySelectorAll(".orb-menu button[data-ir]").forEach(function(b){
+  b.setAttribute("aria-current",ABA[b.dataset.ir]===abaAtual?"true":"false")});}
+document.addEventListener("click",function(ev){var b=ev.target.closest(".orb-menu button[data-ir]");
+ if(!b||!ABA[b.dataset.ir])return;abaAtual=ABA[b.dataset.ir];aplicar();window.scrollTo({top:0});},true);
+function iniciar(){aplicar();var painel=document.getElementById("orbita");
+ if(painel&&window.MutationObserver){var travado=false;
+  new MutationObserver(function(){if(travado)return;travado=true;aplicar();travado=false})
+  .observe(painel,{childList:true})}}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",iniciar);else iniciar();
+})();
