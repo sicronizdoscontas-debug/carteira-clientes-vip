@@ -138,7 +138,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 /* Login imagem: esquerda planeta roxo/anel/montanhas/astronauta; direita Crie sua conta.
    Modo teste honesto: Supabase desconectado, senha nunca guardada, link/PIN continuam valendo. */
 (function(){"use strict";
-function montarConta(){var login=document.getElementById("orb-login");if(!login||document.getElementById("orb-conta"))return;
+function montarConta(){var painel=document.getElementById("orbita");if(!painel||document.getElementById("orb-conta"))return;var login=document.getElementById("orb-login");if(!login){login=document.createElement("div");login.id="orb-login";painel.insertBefore(login,painel.children[1]||null)}
  var arte=document.createElement("img");arte.className="orb-login-arte";arte.src="assets/login-orbita.svg";
  arte.alt="Planeta roxo com anel, montanhas e astronauta";login.insertBefore(arte,login.firstChild);
  var f=document.createElement("form");f.id="orb-conta";f.className="orb-conta";f.noValidate=false;
