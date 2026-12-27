@@ -18,3 +18,7 @@ assert Path('icon.svg').exists()
 sw = Path('sw.js').read_text(encoding='utf-8')
 assert 'manifest.json' in sw
 print('OK: Carteira de Cadastro v1.2 presente')
+assert html.count('id="desbloqueio"') == 1, 'secao PIN duplicada'
+assert html.count('id="visaoCliente"') == 1
+assert 'btnSouCliente' in html
+assert 'contagem' in html
