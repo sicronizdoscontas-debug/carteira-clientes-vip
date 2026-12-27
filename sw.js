@@ -1,7 +1,7 @@
 // Offline seguro: cacheia SOMENTE arquivos estaticos da pagina.
 // Nunca guarda dados de clientes (eles vivem no fragmento # do link / PIN).
-const CACHE = 'orbita-v17';
-const ARQUIVOS = ['./', 'index.html', 'entrada-unica.js', 'orbita.css', 'orbita.js', 'login-galactico.svg', 'clientes-orbita.svg', 'manifest.json', 'icon.svg'];
+const CACHE = 'orbita-v18';
+const ARQUIVOS = ['./', 'index.html', 'js/entrada-unica.js', 'css/orbita.css', 'js/orbita.js', 'assets/login-galactico.svg', 'assets/clientes-orbita.svg', 'manifest.json', 'assets/icon.svg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)));
 });
