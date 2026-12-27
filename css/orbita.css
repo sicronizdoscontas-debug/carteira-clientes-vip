@@ -77,3 +77,9 @@ p,li,td,th,button,label{overflow-wrap:anywhere}
 .orb-menu button{flex:1 1 140px}
 body[data-aba="inicio"] main>*:not(.orb-menu):not(#orbita){display:none!important}
 @media(max-width:640px){body{font-size:18px}main{padding:.6rem;gap:.7rem}.orb-menu button{flex:1 1 44%;min-height:52px;padding:.55rem}.orb-conta h2{font-size:1.8rem}.orb-login-arte{min-height:240px;max-height:300px}button,input,select,textarea{width:100%}.orb-menu button,.orb-senha button{width:auto}}
+
+/* Pouca coisa por tela */
+body[data-aba="clientes"] .entrada,body[data-aba="clientes"] .resumo,body[data-aba="clientes"] #orb-calc-original{display:none!important}
+body[data-aba="dashboard"] main>*:not(.orb-menu):not(#orbita):not(.resumo){display:none!important}
+body[data-aba="financeiro"] main>*:not(.orb-menu):not(#orbita):not(#orb-calc-original):not(.resumo){display:none!important}
+body[data-aba="equipe"] main>*:not(.orb-menu):not(#orbita),body[data-aba="avisos"] main>*:not(.orb-menu):not(#orbita),body[data-aba="perfil"] main>*:not(.orb-menu):not(#orbita),body[data-aba="acessibilidade"] main>*:not(.orb-menu):not(#orbita),body[data-aba="supabase"] main>*:not(.orb-menu):not(#orbita){display:none!important}
