@@ -1,10 +1,20 @@
 # Teste simples em Python (roda no GitHub Actions, nao no navegador)
 from pathlib import Path
+import json
 
 html = Path('index.html').read_text(encoding='utf-8')
-assert 'Carteira de Cadastro' in html, 'titulo novo nao encontrado'
-assert 'btnProteger' in html, 'botao PIN nao encontrado'
-assert 'btnRelatorio' in html, 'relatorio nao encontrado'
-assert 'btnCsv' in html, 'CSV nao encontrado'
-assert html.count('const recebido') == 1, 'trecho duplicado do grafico'
-print('OK: Carteira de Cadastro presente e sem duplicacao conhecida')
+assert 'Carteira de Cadastro' in html
+assert 'btnProteger' in html
+assert 'btnRelatorio' in html
+assert 'btnCsv' in html
+assert 'calcExpr' in html, 'calculadora nao encontrada'
+assert 'btnTroco' in html, 'troco nao encontrado'
+assert 'btnDesfazer' in html
+assert 'eval(' not in html, 'eval proibido'
+assert html.count('const recebido') == 1
+man = json.loads(Path('manifest.json').read_text(encoding='utf-8'))
+assert man['name'] == 'Carteira de Cadastro'
+assert Path('icon.svg').exists()
+sw = Path('sw.js').read_text(encoding='utf-8')
+assert 'manifest.json' in sw
+print('OK: Carteira de Cadastro v1.2 presente')

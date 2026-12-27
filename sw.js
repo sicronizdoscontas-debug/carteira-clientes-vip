@@ -1,0 +1,21 @@
+// Offline seguro: cacheia SOMENTE arquivos estaticos da pagina.
+// Nunca guarda dados de clientes (eles vivem no fragmento # do link / PIN).
+const CACHE = 'carteira-cadastro-v12';
+const ARQUIVOS = ['./', 'index.html', 'manifest.json', 'icon.svg'];
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ns => Promise.all(ns.filter(n => n !== CACHE).map(n => caches.delete(n)))));
+});
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  const url = new URL(e.request.url);
+  const estatico = url.origin === self.location.origin && /(\/$|index\.html$|manifest\.json$|icon\.svg$)/.test(url.pathname);
+  if (!estatico) return;
+  e.respondWith(fetch(e.request).then(r => {
+    const copia = r.clone();
+    caches.open(CACHE).then(c => c.put(e.request, copia));
+    return r;
+  }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+});
