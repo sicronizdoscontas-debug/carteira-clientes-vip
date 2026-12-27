@@ -1,14 +1,15 @@
 {
-  "name": "Carteira de Cadastro",
-  "short_name": "Cadastro",
-  "description": "Clientes, dívida, saldo e expiração VIP. Link é a chave, PIN opcional.",
+  "name": "Órbita — Carteira de Clientes",
+  "short_name": "Órbita",
+  "description": "Clientes, planos, countdown, financeiro e vencimentos. Mesmo link-chave, PIN opcional.",
   "lang": "pt-BR",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
-  "background_color": "#eef4ff",
-  "theme_color": "#073b8f",
+  "background_color": "#05010f",
+  "theme_color": "#7c3aed",
   "icons": [
+    { "src": "login-galactico.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ]
 }
