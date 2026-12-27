@@ -14,7 +14,7 @@ assert 'eval(' not in html, 'eval proibido'
 assert html.count('const recebido') == 1
 man = json.loads(Path('manifest.json').read_text(encoding='utf-8'))
 assert 'Órbita' in man['name']
-assert Path('icon.svg').exists()
+assert Path('assets/icon.svg').exists()
 sw = Path('sw.js').read_text(encoding='utf-8')
 assert 'manifest.json' in sw
 print('OK: Carteira de Cadastro v1.2 presente')
