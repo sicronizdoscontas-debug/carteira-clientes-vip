@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Carteira de Clientes VIP</title>
-<meta name="description" content="Cadastro de clientes: dívida, saldo e expiração VIP. O link é a chave.">
+<meta name="description" content="Cadastro de clientes: dívida, saldo e expiração VIP. O link é a chave, com PIN opcional.">
 <style>
 :root{--azul:#073b8f;--azul2:#0b5ed7;--verde:#087f3f;--verde2:#0aa84f;--amarelo:#ffcf00;--fundo:#eef4ff;--texto:#101828;--borda:#9db8dd;--vermelho:#b42318}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial,sans-serif;background:var(--fundo);color:var(--texto);font-size:19px;line-height:1.45}
@@ -19,13 +19,21 @@ button{font-size:1.05rem;font-weight:800;border:0;border-radius:14px;padding:14p
 .cliente{border-left:10px solid var(--verde2)}.cliente.vencido{border-left-color:var(--vermelho)}.cliente.vencendo{border-left-color:var(--amarelo)}
 .selo{display:inline-block;padding:3px 12px;border-radius:999px;font-weight:800;background:#d3f8df}.vencido .selo{background:#fee4e2}.vencendo .selo{background:#fff0b3}
 .saldo{font-size:1.5rem;font-weight:900}.msg{font-weight:800;min-height:1.5em}.pequeno{font-size:.95rem;color:#344054}
-@media print{form,.acoes,.busca,header .sub{display:none!important}body{background:#fff}.card{box-shadow:none;break-inside:avoid}}
+body.travado main>*:not(#desbloqueio){display:none!important}
+@media print{form,.acoes,.busca,header .sub,#desbloqueio{display:none!important}body{background:#fff}.card{box-shadow:none;break-inside:avoid}}
 </style>
 </head>
 <body>
 <header><div class="wrap"><h1>💳 Carteira de Clientes VIP</h1><p class="sub">Quem deve, quanto falta pagar e quando a assinatura expira — num lugar só.</p></div></header>
 <main class="wrap">
-<p class="aviso">🔑 <strong>O link é a sua chave/carteira.</strong> Ao salvar, os dados ficam guardados dentro do próprio link (depois do #). Ele não expira enquanto esta página existir — mas <strong>quem tiver o link vê tudo</strong>. Guarde como senha: não compartilhe, não poste, cuidado com print da barra de endereço.</p>
+<section class="card" id="desbloqueio" hidden>
+<h2>🔒 Carteira protegida com PIN</h2>
+<p>Este link está criptografado. Digite o PIN para ver os clientes. Sem o PIN, ninguém vê os dados — nem nós, porque não há servidor.</p>
+<form id="formPin"><label for="pinAbrir">PIN</label><input id="pinAbrir" type="password" autocomplete="current-password" required>
+<button class="primario" type="submit">🔓 Abrir carteira</button></form>
+<p class="msg" id="msgPin" aria-live="polite"></p>
+</section>
+<p class="aviso">🔑 <strong>O link é a sua chave/carteira.</strong> Ao salvar, os dados ficam guardados dentro do próprio link (depois do #). Ele não expira enquanto esta página existir — mas <strong>quem tiver o link vê tudo</strong> (sem PIN). Guarde como senha: não compartilhe, não poste, cuidado com print da barra de endereço e com o histórico. Para mais proteção, use o <strong>PIN opcional</strong> abaixo.</p>
 <section class="resumo" aria-label="Resumo">
 <div class="num n1">Total a receber<b id="rTotal">R$ 0,00</b></div>
 <div class="num n2">Clientes ativos<b id="rAtivos">0</b></div>
@@ -57,15 +65,23 @@ button{font-size:1.05rem;font-weight:800;border:0;border-radius:14px;padding:14p
 </section>
 <section class="card acoes">
 <h2>🔗 Meu link-chave</h2>
-<p>Depois de salvar, copie este link e guarde num lugar seguro. Ao clicar nele, o cadastro volta exatamente como estava.</p>
+<p>Depois de salvar, copie este link e guarde num lugar seguro. Ao clicar nele, o cadastro volta exatamente como estava. <span id="estadoPin"></span></p>
 <label for="link">Link da carteira (não compartilhe)</label><input id="link" readonly>
+<p class="pequeno" id="avisoLink"></p>
 <button class="amarelo" id="btnCopiar" type="button">📋 Copiar link</button>
+<h3>🔒 PIN opcional (recomendado)</h3>
+<p>Com PIN, o link fica <strong>criptografado</strong> (AES-GCM): quem abrir sem o PIN não vê nada. Use 6 ou mais caracteres — PIN curto pode ser adivinhado por tentativa. <strong>Esqueceu o PIN, perdeu o cadastro: não há recuperação.</strong></p>
+<label for="pinNovo">Criar PIN (6+ caracteres)</label><input id="pinNovo" type="password" autocomplete="new-password">
+<button class="azul" id="btnProteger" type="button">🔒 Gerar link protegido com PIN</button>
+<button class="cinza" id="btnSemPin" type="button">Remover PIN (voltar ao link comum)</button>
+<h3>Backup e impressão</h3>
 <button class="azul" id="btnBaixar" type="button">⬇️ Baixar backup JSON</button>
 <label for="arquivo" style="display:inline-block"><span class="pequeno">Importar backup:</span></label>
 <input id="arquivo" type="file" accept="application/json,.json" style="width:auto">
 <button class="cinza" id="btnImprimir" type="button">🖨️ Imprimir</button>
 <button class="cinza" id="btnExemplo" type="button">Ver exemplo fictício</button>
 <button class="perigo" id="btnApagar" type="button">Apagar tudo</button>
+<p class="pequeno">⚠️ O arquivo de backup JSON vai <strong>sem criptografia</strong>: guarde-o como senha também.</p>
 </section>
 <section class="card busca">
 <h2>🔎 Buscar clientes</h2>
@@ -75,41 +91,56 @@ button{font-size:1.05rem;font-weight:800;border:0;border-radius:14px;padding:14p
 </div>
 </section>
 <section id="lista" aria-label="Lista de clientes"></section>
-<p class="pequeno">Sem servidor e sem conta: os dados ficam no link e neste aparelho. Se perder o link e o backup, perde o cadastro. Código aberto (MIT) no GitHub.</p>
+<p class="pequeno">Sem servidor e sem conta: os dados ficam no link e, sem PIN, neste aparelho. Se perder o link e o backup, perde o cadastro. Código aberto (MIT) no GitHub.</p>
 </main>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-let clientes=[],editando=null;
+let clientes=[],editando=null,pinAtivo=null,seq=0;
 const fmt=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const fmtData=iso=>iso?new Date(iso).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'—';
-function codificar(obj){const bytes=new TextEncoder().encode(JSON.stringify(obj));let bin='';bytes.forEach(b=>bin+=String.fromCharCode(b));return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
-function decodificar(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const bin=atob(s);const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));return JSON.parse(new TextDecoder().decode(bytes));}
+const cent=v=>Math.round(v*100)/100;
+function bytesB64(bytes){let bin='';bytes.forEach(b=>bin+=String.fromCharCode(b));return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function b64Bytes(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0));}
+function codificar(obj){return bytesB64(new TextEncoder().encode(JSON.stringify(obj)));}
+function decodificar(s){return JSON.parse(new TextDecoder().decode(b64Bytes(s)));}
+async function chaveDoPin(pin,salt){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
+async function fragmentoProtegido(){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+ const chave=await chaveDoPin(pinAtivo,salt);
+ const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},chave,new TextEncoder().encode(JSON.stringify({v:2,clientes}))));
+ return '#p='+codificar({v:2,salt:bytesB64(salt),iv:bytesB64(iv),ct:bytesB64(ct)});}
+async function abrirProtegido(frag,pin){const d=decodificar(frag);const chave=await chaveDoPin(pin,b64Bytes(d.salt));
+ const claro=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64Bytes(d.iv)},chave,b64Bytes(d.ct));
+ return JSON.parse(new TextDecoder().decode(claro));}
 function status(c){const agora=Date.now(),exp=new Date(c.expira).getTime(),diff=exp-agora,dia=86400000;
  if(diff<=0)return{tipo:'vencido',texto:'⛔ Vencido há '+Math.max(1,Math.floor(-diff/dia))+' dia(s)'};
  const dias=Math.ceil(diff/dia);
  if(dias<=7)return{tipo:'vencendo',texto:'⚠️ Vence em '+dias+' dia(s)'};
  return{tipo:'ativo',texto:'✅ Ativo — vence em '+dias+' dias'};}
-function persistir(aviso){try{localStorage.setItem('carteiraVIP',JSON.stringify(clientes));}catch(e){}
- const link=location.origin+location.pathname+'#c='+codificar({v:1,clientes});
- history.replaceState(null,'','#c='+codificar({v:1,clientes}));$('link').value=link;
+async function persistir(aviso){const minha=++seq;let frag;
+ if(pinAtivo){try{localStorage.removeItem('carteiraVIP');}catch(e){} frag=await fragmentoProtegido();}
+ else{try{localStorage.setItem('carteiraVIP',JSON.stringify(clientes));}catch(e){} frag='#c='+codificar({v:1,clientes});}
+ if(minha!==seq)return;
+ history.replaceState(null,'',frag);
+ const link=location.origin+location.pathname+frag;$('link').value=link;
+ $('estadoPin').textContent=pinAtivo?'🔒 Este link está protegido com PIN.':'Este link está SEM PIN: quem tiver, vê tudo.';
+ $('avisoLink').textContent=link.length>1800?'⚠️ Link bem longo ('+link.length+' caracteres): alguns aplicativos podem cortar. Use também o backup JSON.':'';
  if(aviso)$('msg').textContent=aviso;render();}
 function el(tag,texto,classe){const e=document.createElement(tag);if(texto!=null)e.textContent=texto;if(classe)e.className=classe;return e;}
 function render(){
  const termo=$('busca').value.trim().toLowerCase(),f=$('filtro').value;
  let total=0,ativos=0,vencendo=0,vencidos=0;
- clientes.forEach(c=>{total+=Math.max(0,(+c.deve||0)-(+c.pago||0));const s=status(c).tipo;if(s==='ativo')ativos++;if(s==='vencendo'){vencendo++;ativos++;}if(s==='vencido')vencidos++;});
- $('rTotal').textContent=fmt(total);$('rAtivos').textContent=ativos;$('rVencendo').textContent=vencendo;$('rVencidos').textContent=vencidos;
+ clientes.forEach(c=>{total+=Math.max(0,cent((+c.deve||0)-(+c.pago||0)));const s=status(c).tipo;if(s==='ativo')ativos++;if(s==='vencendo'){vencendo++;ativos++;}if(s==='vencido')vencidos++;});
+ $('rTotal').textContent=fmt(cent(total));$('rAtivos').textContent=ativos;$('rVencendo').textContent=vencendo;$('rVencidos').textContent=vencidos;
  const lista=$('lista');lista.textContent='';
- const visiveis=clientes.filter(c=>{const s=status(c).tipo;const saldo=(+c.deve||0)-(+c.pago||0);
+ const visiveis=clientes.filter(c=>{const s=status(c).tipo;const saldo=cent((+c.deve||0)-(+c.pago||0));
   const okF=f==='todos'||(f==='saldo'?saldo>0:s===f);
   const okB=!termo||(c.nome+' '+c.telefone+' '+c.plano).toLowerCase().includes(termo);return okF&&okB;});
- if(!visiveis.length){const p=el('p',clientes.length?'Nenhum cliente encontrado nesta busca.':'Nenhum cliente ainda. Cadastre o primeiro acima. 👆','card');lista.append(p);return;}
+ if(!visiveis.length){lista.append(el('p',clientes.length?'Nenhum cliente encontrado nesta busca.':'Nenhum cliente ainda. Cadastre o primeiro acima. 👆','card'));return;}
  visiveis.slice().sort((a,b)=>new Date(a.expira)-new Date(b.expira)).forEach(c=>{
-  const s=status(c),saldo=(+c.deve||0)-(+c.pago||0);
+  const s=status(c),saldo=cent((+c.deve||0)-(+c.pago||0));
   const card=el('article',null,'card cliente '+s.tipo);
-  card.append(el('h3',c.nome));
-  const selo=el('span',s.texto,'selo');card.append(selo);
+  card.append(el('h3',c.nome));card.append(el('span',s.texto,'selo'));
   card.append(el('p','Plano: '+(c.plano||'VIP')+(c.telefone?' • Telefone: '+c.telefone:'')));
   card.append(el('p','Início: '+fmtData(c.inicio)+' • Expira: '+fmtData(c.expira)));
   card.append(el('p','Deve: '+fmt(+c.deve||0)+' • Pago: '+fmt(+c.pago||0)));
@@ -126,25 +157,39 @@ function editar(id){const c=clientes.find(x=>x.id===id);if(!c)return;editando=id
  $('nome').focus();window.scrollTo({top:0,behavior:'smooth'});}
 function limparForm(){$('form').reset();$('plano').value='VIP Mensal';$('deve').value=0;$('pago').value=0;editando=null;
  $('tituloForm').textContent='➕ Cadastrar cliente';$('btnSalvar').textContent='💾 Salvar cliente e gerar link';$('btnCancelar').hidden=true;padraoDatas();}
-function padraoDatas(){const agora=new Date();$('inicio').value=paraInput(agora.toISOString());const exp=new Date(agora.getTime()+30*86400000);$('expira').value=paraInput(exp.toISOString());}
+function padraoDatas(){const agora=new Date();$('inicio').value=paraInput(agora.toISOString());$('expira').value=paraInput(new Date(agora.getTime()+30*86400000).toISOString());}
 $('form').addEventListener('submit',e=>{e.preventDefault();
  const nome=$('nome').value.trim();if(!nome){$('msg').textContent='Escreva o nome do cliente.';return;}
  const inicio=$('inicio').value?new Date($('inicio').value).toISOString():'';
  const expira=new Date($('expira').value).toISOString();
  if(inicio&&new Date(expira)<=new Date(inicio)){$('msg').textContent='⚠️ A expiração precisa ser depois do início.';return;}
- const dados={id:editando||Date.now().toString(36)+Math.random().toString(36).slice(2,7),nome,telefone:$('telefone').value.trim(),plano:$('plano').value.trim()||'VIP',deve:Math.max(0,+$('deve').value||0),pago:Math.max(0,+$('pago').value||0),inicio,expira,obs:$('obs').value.trim()};
+ const dados={id:editando||Date.now().toString(36)+Math.random().toString(36).slice(2,7),nome,telefone:$('telefone').value.trim(),plano:$('plano').value.trim()||'VIP',deve:Math.max(0,cent(+$('deve').value||0)),pago:Math.max(0,cent(+$('pago').value||0)),inicio,expira,obs:$('obs').value.trim()};
  if(editando)clientes=clientes.map(c=>c.id===editando?dados:c);else clientes.push(dados);
  limparForm();persistir('✅ Salvo! Copie o link-chave abaixo e guarde num lugar seguro.');});
 $('btnCancelar').onclick=limparForm;
 document.querySelectorAll('[data-dias]').forEach(b=>b.onclick=()=>{const base=$('inicio').value?new Date($('inicio').value):new Date();$('expira').value=paraInput(new Date(base.getTime()+ +b.dataset.dias*86400000).toISOString());});
 $('busca').addEventListener('input',render);$('filtro').addEventListener('change',render);
-$('btnCopiar').onclick=async()=>{persistir();try{await navigator.clipboard.writeText($('link').value);$('msg').textContent='📋 Link copiado! Guarde como chave, não compartilhe.';}catch(e){$('link').select();document.execCommand('copy');$('msg').textContent='📋 Link selecionado/copiado. Guarde como chave.';}};
-$('btnBaixar').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({v:1,clientes},null,2)],{type:'application/json'}));a.download='carteira-clientes-vip-backup.json';a.click();URL.revokeObjectURL(a.href);};
+$('btnCopiar').onclick=async()=>{await persistir();try{await navigator.clipboard.writeText($('link').value);$('msg').textContent='📋 Link copiado! Ele contém seus dados: guarde como chave, não compartilhe.';}catch(e){$('link').select();document.execCommand('copy');$('msg').textContent='📋 Link selecionado/copiado. Guarde como chave.';}};
+$('btnProteger').onclick=async()=>{const pin=$('pinNovo').value;
+ if(pin.length<6){$('msg').textContent='⚠️ PIN precisa de 6 ou mais caracteres.';$('pinNovo').focus();return;}
+ if(!confirm('Proteger com PIN? Se esquecer o PIN, perde o cadastro para sempre. Anote o PIN num lugar seguro.'))return;
+ pinAtivo=pin;$('pinNovo').value='';await persistir('🔒 Link protegido com PIN! Copie o novo link e guarde o PIN separado dele.');};
+$('btnSemPin').onclick=async()=>{if(!pinAtivo){$('msg').textContent='Esta carteira já está sem PIN.';return;}
+ if(!confirm('Remover o PIN? O novo link mostrará tudo para quem tiver o link.'))return;
+ pinAtivo=null;await persistir('PIN removido. Copie o novo link (sem proteção).');};
+$('formPin').addEventListener('submit',async e=>{e.preventDefault();const pin=$('pinAbrir').value;
+ $('msgPin').textContent='Abrindo…';
+ try{const d=await abrirProtegido(location.hash.slice(3),pin);if(!Array.isArray(d.clientes))throw 0;
+  clientes=d.clientes;pinAtivo=pin;document.body.classList.remove('travado');$('desbloqueio').hidden=true;
+  await persistir('🔓 Carteira aberta: '+clientes.length+' cliente(s). Copie o link atualizado quando alterar algo.');}
+ catch(err){$('msgPin').textContent='❌ PIN incorreto ou link danificado. Tente de novo.';$('pinAbrir').select();}});
+$('btnBaixar').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({v:1,clientes},null,2)],{type:'application/json'}));a.download='carteira-clientes-vip-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);$('msg').textContent='⬇️ Backup baixado (sem criptografia: guarde como senha).';};
 $('arquivo').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);const lista=Array.isArray(d)?d:d.clientes;if(!Array.isArray(lista))throw 0;clientes=lista;persistir('✅ Backup importado: '+clientes.length+' cliente(s). Copie o novo link.');}catch(err){$('msg').textContent='⚠️ Arquivo inválido. Use um backup JSON desta página.';}});});
 $('btnImprimir').onclick=()=>window.print();
 $('btnExemplo').onclick=()=>{const agora=Date.now();clientes.push({id:'exemplo'+agora,nome:'EXEMPLO fictício — Maria',telefone:'(00) 90000-0000',plano:'VIP Mensal',deve:100,pago:40,inicio:new Date(agora).toISOString(),expira:new Date(agora+20*86400000).toISOString(),obs:'Cliente inventado só para testar. Exclua quando quiser.'});persistir('Exemplo fictício adicionado (saldo de R$ 60,00).');};
 $('btnApagar').onclick=()=>{if(confirm('Apagar TODOS os clientes desta carteira?')){clientes=[];persistir('Tudo apagado.');}};
 (function iniciar(){padraoDatas();
+ if(location.hash.startsWith('#p=')){document.body.classList.add('travado');$('desbloqueio').hidden=false;$('pinAbrir').focus();return;}
  try{if(location.hash.startsWith('#c=')){const d=decodificar(location.hash.slice(3));if(Array.isArray(d.clientes))clientes=d.clientes;}
  else{const salvo=localStorage.getItem('carteiraVIP');if(salvo)clientes=JSON.parse(salvo)||[];}}
  catch(e){$('msg').textContent='⚠️ Não consegui ler os dados deste link. Confira se ele foi copiado inteiro.';}
