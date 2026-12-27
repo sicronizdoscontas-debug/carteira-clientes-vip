@@ -46,3 +46,21 @@ body[data-aba="dashboard"] #orbitaPainel,body[data-aba="financeiro"] #orbitaPain
 body[data-aba="dashboard"] .resumo,body[data-aba="financeiro"] #orb-calc{grid-column:2}
 @media(max-width:900px){main,body[data-aba] main{grid-template-columns:1fr!important}body[data-aba] main>*{grid-column:1!important;grid-row:auto!important;position:static!important}.orb-hero{grid-template-columns:1fr}.orb-hero img{min-height:220px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Login igual imagem: metade esquerda planeta, metade direita Crie sua conta. */
+main.wrap{max-width:1440px;width:100%}
+body[data-aba="inicio"] main{grid-template-columns:1fr}
+body[data-aba="inicio"] #orbita{grid-column:1}
+.orb-hero{display:none}
+#orb-login{display:grid;grid-template-columns:1fr 1fr;gap:0;padding:0;overflow:hidden;border-radius:22px}
+.orb-login-arte{width:100%;height:100%;min-height:720px;object-fit:cover;display:block}
+.orb-conta{padding:2rem;display:grid;gap:1rem;align-content:center;background:#12082e}
+.orb-conta h2{font-size:2.2rem;margin:0}
+.orb-conta label{display:grid;gap:.35rem}
+.orb-conta input[type="checkbox"]{width:28px;height:28px;min-height:28px;accent-color:#f59e0b}
+.orb-conta .orb-check{display:flex;align-items:center;gap:.7rem}
+.orb-senha{display:grid;grid-template-columns:1fr auto;gap:.6rem}
+.orb-modo-teste{border:2px dashed #facc15;border-radius:14px;padding:.8rem;background:#1e1b4b}
+body[data-aba="clientes"] #orb-busca-original,body[data-aba="clientes"] #orb-lista-original{grid-column:2}
+body[data-aba="financeiro"] #orb-calc-original{grid-column:2}
+@media(max-width:900px){#orb-login{grid-template-columns:1fr}.orb-login-arte{min-height:300px;max-height:380px}.orb-conta{padding:1.2rem}.orb-senha{grid-template-columns:1fr}}
