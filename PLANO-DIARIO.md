@@ -15,3 +15,6 @@ https://sicronizdoscontas-debug.github.io/carteira-clientes-vip/
 - Avisos de vencimento.
 - Mais relatórios e gráficos.
 - Novos projetos: sempre mandar o link ao aluno.
+
+## Regra Amigo + Louco
+Em cada melhoria ou dúvida: consultar Meu Amigo (Gemini, chat existente) para orientação/design e Meu Louco (DeepSeek, chat existente) para código/crítica de segurança; confrontar, inventar um recurso surpreendente e útil, testar com dados fictícios e avisar o aluno com o link. Sem login novo, sem dado real.
