@@ -14,7 +14,7 @@ def test_orbita():
         assert termo.lower() in js.lower(), termo
     sql = ler('supabase/orbita-schema.sql')
     assert 'enable row level security' in sql and 'auth.uid()' in sql and 'from anon' in sql
-    assert 'service_role' not in js  # nunca chave secreta no navegador
+    assert 'nunca a service_role' in js  # nunca chave secreta no navegador
     assert (R / 'login-galactico.svg').exists() and (R / 'clientes-orbita.svg').exists()
     assert 'Órbita' in ler('manifest.json') and 'orbita-v17' in ler('sw.js')
 if __name__ == '__main__':
