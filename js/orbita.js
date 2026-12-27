@@ -134,3 +134,36 @@ function iniciar(){aplicar();var painel=document.getElementById("orbita");
   .observe(painel,{childList:true})}}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",iniciar);else iniciar();
 })();
+
+/* Login imagem: esquerda planeta roxo/anel/montanhas/astronauta; direita Crie sua conta.
+   Modo teste honesto: Supabase desconectado, senha nunca guardada, link/PIN continuam valendo. */
+(function(){"use strict";
+function montarConta(){var login=document.getElementById("orb-login");if(!login||document.getElementById("orb-conta"))return;
+ var arte=document.createElement("img");arte.className="orb-login-arte";arte.src="assets/login-orbita.svg";
+ arte.alt="Planeta roxo com anel, montanhas e astronauta";login.insertBefore(arte,login.firstChild);
+ var f=document.createElement("form");f.id="orb-conta";f.className="orb-conta";f.noValidate=false;
+ f.innerHTML='<h2>Crie sua conta</h2>'+
+ '<label>Nome <input name="nome" autocomplete="name" required></label>'+
+ '<label>E-mail <input name="email" type="email" autocomplete="email" required></label>'+
+ '<label>Senha <span class="orb-senha"><input name="senha" type="password" autocomplete="new-password" minlength="10" required><button type="button" id="orb-mostrar" aria-pressed="false">Mostrar</button></span></label>'+
+ '<label>Confirmar senha <input name="confirmar" type="password" autocomplete="new-password" minlength="10" required></label>'+
+ '<label class="orb-check"><input name="termos" type="checkbox" required> Aceito os termos de uso</label>'+
+ '<label class="orb-check"><input name="manter" type="checkbox"> Manter conectado neste aparelho</label>'+
+ '<button type="submit">Criar conta</button>'+
+ '<button type="button" id="orb-esqueci">Esqueci minha senha</button>'+
+ '<p class="orb-modo-teste" role="status">Modo teste: Supabase ainda desconectado. Nenhuma conta é criada na nuvem e a senha não é guardada; seus dados continuam no mesmo link-chave + PIN.</p>'+
+ '<p id="orb-conta-msg" aria-live="polite"></p>';
+ login.appendChild(f);
+ var menu=document.querySelector(".orb-menu");
+ if(menu&&!menu.querySelector('[data-ir="orb-login"]')){var b=document.createElement("button");b.type="button";b.dataset.ir="orb-login";b.textContent="🏠 Início";menu.insertBefore(b,menu.firstChild)}
+ f.querySelector("#orb-mostrar").addEventListener("click",function(){var s=f.senha;s.type=s.type==="password"?"text":"password";this.textContent=s.type==="password"?"Mostrar":"Ocultar";this.setAttribute("aria-pressed",s.type==="text")});
+ f.querySelector("#orb-esqueci").addEventListener("click",function(){f.querySelector("#orb-conta-msg").textContent="Modo teste: recuperação por e-mail só quando o Supabase for conectado. Use seu link-chave + PIN."});
+ f.addEventListener("submit",function(ev){ev.preventDefault();var msg=f.querySelector("#orb-conta-msg");
+  if(f.senha.value!==f.confirmar.value){msg.textContent="As senhas não conferem. Confira e tente de novo.";f.confirmar.focus();return}
+  try{localStorage.setItem("orbita-conta-teste",JSON.stringify({nome:f.nome.value,email:f.email.value,manter:f.manter.checked}))}catch(e){}
+  f.senha.value="";f.confirmar.value="";
+  msg.textContent="Conta de teste registrada só neste aparelho (nome e e-mail). Supabase desconectado: nada foi enviado. Continue pelo mesmo link.";});}
+function iniciar(){montarConta();var p=document.getElementById("orbita");
+ if(p&&window.MutationObserver)new MutationObserver(montarConta).observe(p,{childList:true})}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",iniciar);else iniciar();
+})();
