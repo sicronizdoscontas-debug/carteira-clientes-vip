@@ -1,0 +1,22 @@
+name: teste
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  sintaxe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Sintaxe do Worker
+        run: node --check worker/worker.js
+      - name: Sem segredo óbvio no repositório
+        run: |
+          if grep -RInE 'TURNSTILE_SECRET_KEY[[:space:]]*=[[:space:]]*"[^"]+"|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20,}' --exclude-dir=.git .; then
+            echo 'Possível segredo encontrado'; exit 1
+          fi
+          echo OK
