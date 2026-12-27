@@ -147,7 +147,7 @@ function render(){
   card.append(el('p',saldo>0?'Saldo a receber: '+fmt(saldo):'✅ Quitado (saldo '+fmt(saldo)+')','saldo'));
   if(c.obs)card.append(el('p','Obs.: '+c.obs));
   const ed=el('button','✏️ Editar','azul');ed.type='button';ed.onclick=()=>editar(c.id);
-  const ex=el('button','🗑️ Excluir','perigo');ex.type='button';ex.onclick=()=>{if(confirm('Excluir '+c.nome+'?')){clientes=clientes.filter(x=>x.id!==c.id);persistir('Cliente excluído. Copie o novo link.');}};
+  const ex=el('button','🗑️ Excluir','perigo');ex.type='button';ex.onclick=()=>{if(ex.dataset.conf){clientes=clientes.filter(x=>x.id!==c.id);persistir('Cliente excluído. Copie o novo link.');}else{ex.dataset.conf='1';ex.textContent='⚠️ Toque de novo para excluir';setTimeout(()=>{delete ex.dataset.conf;ex.textContent='🗑️ Excluir';},5000);}};
   const div=el('div',null,'acoes');div.append(ed,ex);card.append(div);lista.append(card);});}
 function paraInput(iso){if(!iso)return'';const d=new Date(iso),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes());}
 function editar(id){const c=clientes.find(x=>x.id===id);if(!c)return;editando=id;
@@ -172,10 +172,10 @@ $('busca').addEventListener('input',render);$('filtro').addEventListener('change
 $('btnCopiar').onclick=async()=>{await persistir();try{await navigator.clipboard.writeText($('link').value);$('msg').textContent='📋 Link copiado! Ele contém seus dados: guarde como chave, não compartilhe.';}catch(e){$('link').select();document.execCommand('copy');$('msg').textContent='📋 Link selecionado/copiado. Guarde como chave.';}};
 $('btnProteger').onclick=async()=>{const pin=$('pinNovo').value;
  if(pin.length<6||(!(/[A-Za-z]/.test(pin)&&/[0-9]/.test(pin))&&pin.length<10)){$('msg').textContent='⚠️ PIN fraco: use 6+ caracteres misturando letras e números, ou frase longa (10+). PIN só de números é fácil de adivinhar.';$('pinNovo').focus();return;}
- if(!confirm('Proteger com PIN? Se esquecer o PIN, perde o cadastro para sempre. Anote o PIN num lugar seguro.'))return;
+ /* aviso forte ja exibido na pagina */
  pinAtivo=pin;$('pinNovo').value='';await persistir('🔒 Link protegido com PIN! Copie o novo link e guarde o PIN separado dele.');};
 $('btnSemPin').onclick=async()=>{if(!pinAtivo){$('msg').textContent='Esta carteira já está sem PIN.';return;}
- if(!confirm('Remover o PIN? O novo link mostrará tudo para quem tiver o link.'))return;
+ /* aviso exibido na pagina */
  pinAtivo=null;await persistir('PIN removido. Copie o novo link (sem proteção).');};
 $('formPin').addEventListener('submit',async e=>{e.preventDefault();const pin=$('pinAbrir').value;
  $('msgPin').textContent='Abrindo…';
@@ -187,7 +187,7 @@ $('btnBaixar').onclick=()=>{const a=document.createElement('a');a.href=URL.creat
 $('arquivo').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);const lista=Array.isArray(d)?d:d.clientes;if(!Array.isArray(lista))throw 0;clientes=lista;persistir('✅ Backup importado: '+clientes.length+' cliente(s). Copie o novo link.');}catch(err){$('msg').textContent='⚠️ Arquivo inválido. Use um backup JSON desta página.';}});});
 $('btnImprimir').onclick=()=>window.print();
 $('btnExemplo').onclick=()=>{const agora=Date.now();clientes.push({id:'exemplo'+agora,nome:'EXEMPLO fictício — Maria',telefone:'(00) 90000-0000',plano:'VIP Mensal',deve:100,pago:40,inicio:new Date(agora).toISOString(),expira:new Date(agora+20*86400000).toISOString(),obs:'Cliente inventado só para testar. Exclua quando quiser.'});persistir('Exemplo fictício adicionado (saldo de R$ 60,00).');};
-$('btnApagar').onclick=()=>{if(confirm('Apagar TODOS os clientes desta carteira?')){clientes=[];persistir('Tudo apagado.');}};
+$('btnApagar').onclick=e=>{const b=e.currentTarget;if(b.dataset.conf){clientes=[];delete b.dataset.conf;b.textContent='Apagar tudo';persistir('Tudo apagado.');}else{b.dataset.conf='1';b.textContent='⚠️ Toque de novo para apagar TUDO';setTimeout(()=>{delete b.dataset.conf;b.textContent='Apagar tudo';},5000);}};
 (function iniciar(){padraoDatas();
  if(location.hash.startsWith('#p=')){document.body.classList.add('travado');$('desbloqueio').hidden=false;$('pinAbrir').focus();return;}
  try{if(location.hash.startsWith('#c=')){const d=decodificar(location.hash.slice(3));if(Array.isArray(d.clientes))clientes=d.clientes;}
